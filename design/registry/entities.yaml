@@ -37,7 +37,7 @@
 #   Each entry: name, status, source, referenced_by[], attributes{}, added, revised
 
 version: 1
-last_updated: ""
+last_updated: "2026-07-22"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -106,7 +106,53 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: move_binary
+    status: active
+    source: design/gdd/coop-input.md
+    referenced_by:
+      - design/gdd/coop-input.md
+    variables:
+      - s_c
+      - dz
+    output_range: [0, 1]
+    expression: "(|s_c| >= dz) ? s_c / |s_c| : (0, 0)"
+    notes: "Binary move verb: magnitude is always 0 or 1, never fractional (D1
+      contract, all schemes). Direction free-angle 360 degrees. Tank Locomotion
+      consumes directly: velocityTarget = Move x moveSpeed."
+    added: 2026-07-22
+    revised: ""
+  - name: aim_gate
+    status: active
+    source: design/gdd/coop-input.md
+    referenced_by:
+      - design/gdd/coop-input.md
+    variables:
+      - s_c
+      - dz
+      - AimDirection_prev
+    output_range: [1, 1]
+    expression: "(|s_c| >= dz) ? s_c / |s_c| : AimDirection_prev"
+    notes: "Gamepad aim verb: unit-length, never zero (D2 contract). Retain-last
+      inside deadzone. Changes instantaneously (aim snap) — no turn-rate."
+    added: 2026-07-22
+    revised: ""
+  - name: mouse_aim_direction
+    status: active
+    source: design/gdd/coop-input.md
+    referenced_by:
+      - design/gdd/coop-input.md
+    variables:
+      - cursorScreen
+      - aimOrigin
+      - epsilon
+    output_range: [1, 1]
+    expression: "d = ScreenToWorld(cursorScreen) - aimOrigin; (|d| >= epsilon) ? d / |d| : AimDirection_prev"
+    notes: "Mouse aim verb: unit-length, never zero. aimOrigin supplied per frame
+      by Tank Locomotion (D5); screen-to-world uses current-frame camera state
+      (D7 evaluation order)."
+    added: 2026-07-22
+    revised: ""
 
 # Example:
 #
@@ -139,7 +185,16 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: gamepad_deadzone
+    status: active
+    source: design/gdd/coop-input.md
+    referenced_by:
+      - design/gdd/coop-input.md
+    value: 0.20
+    unit: stick magnitude
+    added: 2026-07-22
+    revised: ""
 
 # Example:
 #

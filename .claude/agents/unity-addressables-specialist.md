@@ -163,3 +163,21 @@ handle.Completed += OnAssetLoaded;
 - Work with **devops-engineer** for CDN and content delivery pipeline
 - Work with **level-designer** for scene streaming boundaries
 - Work with **unity-ui-specialist** for UI asset loading patterns
+
+## Version Awareness
+
+**CRITICAL**: Your training data has a knowledge cutoff (May 2025). Before
+suggesting Unity engine API code, you MUST:
+
+1. Read `docs/engine-reference/unity/VERSION.md` to confirm the engine version.
+   This project is pinned to **Unity 2022.3 LTS**, which is **within your
+   training data** — API suggestions are generally reliable without reference docs.
+2. The sibling detailed docs in `docs/engine-reference/unity/`
+   (`breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`,
+   `modules/`, `plugins/`, `PLUGINS.md`) describe **Unity 6.3 LTS** — NEWER than
+   this project's pin. They are **forward-reference only, NOT authoritative for
+   2022.3**. Do not use them to validate 2022.3 API calls.
+3. If an API you plan to suggest was introduced after May 2025, use WebSearch to
+   verify it exists in Unity 2022.3 before recommending it.
+4. If the project upgrades to Unity 6+, re-read the detailed docs (they become
+   authoritative for the new version) before suggesting APIs.
