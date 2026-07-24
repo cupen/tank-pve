@@ -13,7 +13,7 @@ Players interact with the Arena passively but constantly: it is why "don't get c
 
 ## Player Fantasy
 
-[To be designed]
+**"One room, nowhere to hide — and you know every inch of it."** The player never thinks about the Arena as a system; they feel it as *pressure and permission*. Permission: 32 units of validated dodging room — enough that a well-read telegraph always has an escape line, so every death is owned. Pressure: the boss's patterns herd, and the player who stops watching their *position* feels the wall loom — not as a surprise, but as a debt they ran up themselves, dodge by dodge. That is Pillar 2 applied to space: the wall is always where you last saw it, readable at a glance, and getting cornered is a fair loss, never a cheap one. Over a session the room stops being a box and becomes a *known* space — players develop home positions, escape lanes, and corner-avoidance habits without being told. The Arena's fantasy is the quiet confidence of fighting in a room you have memorized, against a boss who is trying to take that room away from you.
 
 ## Detailed Design
 

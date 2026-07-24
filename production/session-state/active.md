@@ -3,7 +3,7 @@
 *Last updated: 2026-07-22*
 
 ## Current Phase
-**Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress 1/14 MVP complete + 1 in design. ① Co-op Input GDD COMPLETE (Designed, pending review). **Active task: designing `arena` GDD** (system ②, MVP/Foundation, S-effort). Current section: **Overview ✅** — next: Player Fantasy. Prototype grounding: half 16, script clamp, bullets despawn at +4, camera clamps to walls. Next after: ③ Weapons Arsenal → ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
+**Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress 1/14 MVP complete + 1 in design. ① Co-op Input GDD COMPLETE (Designed, pending review). **Active task: designing `arena` GDD** (system ②, MVP/Foundation, S-effort). Current section: **Overview ✅ · Player Fantasy ✅** — next: Detailed Design (spawn layout is the live question). Prototype grounding: half 16, script clamp, bullets despawn at +4, camera clamps to walls. Next after: ③ Weapons Arsenal → ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
 
 ## Just Completed
 - `/design-system coop-input` (2026-07-22, lean) → **GDD complete** — 5 device configs (incl. keyboard-split "FC mode": aim-follows-move + strafe-lock), menu/loadout join only, fixed MVP bindings, binary move (dz 0.20), mouse ε 0.05, aim snap normative, downstream contract D1–D7. systems-designer consulted (Formulas), qa-lead consulted (Acceptance Criteria — PASS-WITH-ADDITIONS, all incorporated). CD-GDD-ALIGN skipped (lean).
