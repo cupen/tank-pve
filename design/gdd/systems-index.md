@@ -40,17 +40,17 @@ over stats; small sharp arsenal) constrain every system's acceptance criteria.
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Co-op Input | Core | MVP | Designed (pending review) | [design/gdd/coop-input.md](coop-input.md) | — |
-| 2 | Arena | Core | MVP | Not Started | — | — |
+| 2 | Arena | Core | MVP | Designed (pending review) | [design/gdd/arena.md](arena.md) | — |
 | 3 | Weapons Arsenal | Gameplay | MVP | Not Started | — | — |
 | 4 | Tank Locomotion | Core | MVP | Not Started | — | Co-op Input, Arena |
-| 5 | Combat & Projectiles | Gameplay | MVP | Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input |
+| 5 | Combat & Projectiles | Gameplay | MVP | Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input, Arena |
 | 6 | Defensive Shield | Gameplay | MVP | Not Started | — | Co-op Input, Tank Locomotion |
 | 7 | Health, Down & Revive | Gameplay | MVP | Not Started | — | Combat & Projectiles, Tank Locomotion, Co-op Input |
 | 8 | Boss AI | Gameplay | MVP | Not Started | — | Arena, Combat & Projectiles, Tank Locomotion |
-| 9 | Dynamic Fit Camera | Core | MVP | Not Started | — | Tank Locomotion, Boss AI |
+| 9 | Dynamic Fit Camera | Core | MVP | Not Started | — | Tank Locomotion, Boss AI, Arena |
 | 10 | Loadout & Unlocks | Progression | MVP | Not Started | — | Weapons Arsenal |
 | 11 | Run Manager | Meta | MVP | Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input |
-| 12 | HUD (inferred) | UI | MVP | Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager |
+| 12 | HUD (inferred) | UI | MVP | Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft) |
 | 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI |
 | 14 | Audio (inferred) | Audio | MVP | Not Started | — | Combat & Projectiles, Boss AI, Run Manager |
 | 15 | Online Co-op / Netcode | Core | Vertical Slice | Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
@@ -190,10 +190,10 @@ later via `/map-systems next` once the MVP tier is underway or complete.)*
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 21 |
-| Design docs started | 1 |
+| Design docs started | 2 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 1/14 |
+| MVP systems designed | 2/14 |
 | Vertical Slice systems designed | 0/2 |
 
 ---

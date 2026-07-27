@@ -153,6 +153,55 @@ formulas:
       (D7 evaluation order)."
     added: 2026-07-22
     revised: ""
+  - name: clamp_to_bounds
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    variables:
+      - pos
+      - H
+      - r
+    output_range: [-(H-r), +(H-r)]
+    expression: "clampedPos = (clamp(x, -(H-r), H-r), clamp(y, -(H-r), H-r))"
+    notes: "Edge-flush bounds clamp: entity center limited so its edge touches
+      the wall's inner face. Idempotent, stateless, position-only (never reads
+      velocity). Precondition 0 < r < H (validation-time assert)."
+    added: 2026-07-22
+    revised: ""
+  - name: outside_despawn
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    variables:
+      - pos
+      - H
+      - M
+    output_range: [0, 1]
+    expression: "despawn = (|x| > H+M) OR (|y| > H+M)"
+    notes: "Projectile despawn test: strict > at threshold +/-(H+M) = +/-20.
+      Uniform for player and boss projectiles. Patterns end by leaving the room,
+      never by timer."
+    added: 2026-07-22
+    revised: ""
+  - name: spawn_valid
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    variables:
+      - sx
+      - sy
+      - H
+      - r
+    output_range: [0, 1]
+    expression: "spawnValid = (|sx| <= H-r) AND (|sy| <= H-r)"
+    notes: "Placement validation predicate consumed by Run Manager at every
+      entity placement (run start and retry). Failure = content error, never
+      silent clamp."
+    added: 2026-07-22
+    revised: ""
 
 # Example:
 #
@@ -193,6 +242,51 @@ constants:
       - design/gdd/coop-input.md
     value: 0.20
     unit: stick magnitude
+    added: 2026-07-22
+    revised: ""
+  - name: arena_half_extent
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    value: 16
+    unit: world units
+    added: 2026-07-22
+    revised: ""
+  - name: despawn_margin
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    value: 4
+    unit: world units
+    added: 2026-07-22
+    revised: ""
+  - name: spawn_p1
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    value: "(-4, -12)"
+    unit: world units (x, y)
+    added: 2026-07-22
+    revised: ""
+  - name: spawn_p2
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    value: "(4, -12)"
+    unit: world units (x, y)
+    added: 2026-07-22
+    revised: ""
+  - name: spawn_boss
+    status: active
+    source: design/gdd/arena.md
+    referenced_by:
+      - design/gdd/arena.md
+    value: "(0, 8)"
+    unit: world units (x, y)
     added: 2026-07-22
     revised: ""
 
