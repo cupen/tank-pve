@@ -1,208 +1,229 @@
-# Systems Index: 双坦合击 / Two-Tank Strike
+# 系统索引 Systems Index：双坦合击 / Two-Tank Strike
 
-> **Status**: Draft (user-approved via `/map-systems`; formal director sign-off available via `/gate-check systems-design`)
-> **Created**: 2026-07-21
-> **Last Updated**: 2026-07-22
-> **Source Concept**: design/gdd/game-concept.md
-> **Prototype Reference**: prototypes/tank-boss-feel-concept/REPORT.md (verdict: PROCEED)
-
----
-
-## Decisions Made During Decomposition (2026-07-21)
-
-- **Solo play**: Solo-scaled 1P mode, tier **Alpha** — no bot partner AI. Boss AI must be
-  designed with a player-count scaling knob from day one. (Resolves the concept's open
-  question "bot partner or solo-scaled difficulty?".)
-- **HUD scope**: **Minimal HUD in MVP** (player HP, boss HP, shield cooldown, revive prompt,
-  phase sting). "UI/menus" remains a Vertical Slice deliverable per the concept's tier table.
-- **Persistence**: Folded into **Loadout & Unlocks** — no separate Save system GDD (the only
-  MVP persistence is the weapon unlock pool).
-- **Review mode**: Lean — TD-SYSTEM-BOUNDARY, PR-SCOPE, and CD-SYSTEMS gates skipped.
+> **状态 Status**：草案 Draft（用户已通过 `/map-systems` 批准；正式的总监签核可经 `/gate-check systems-design` 进行）
+> **创建 Created**：2026-07-21
+> **最近更新 Last Updated**：2026-07-22
+> **来源概念 Source Concept**：design/gdd/game-concept.md
+> **原型参考 Prototype Reference**：prototypes/tank-boss-feel-concept/REPORT.md（结论：PROCEED）
 
 ---
 
-## Overview
+## 分解期间的决定 Decisions Made During Decomposition（2026-07-21）
 
-Two-Tank Strike is a 2-player local co-op boss-rush: two tanks, one arena, one multi-phase
-boss, retried until mastered. Mechanically it needs a tight player-feel core (locomotion,
-combat, shield — all prototype-validated), one high-risk boss AI carrying the entire game,
-a light roguelite meta loop (loadout, unlocks, instant retry), and a presentation layer
-whose explicit job is Pillar 2 legibility (fair, readable telegraphs) and Sensation juice.
-Everything else — online co-op, menus, solo scaling, difficulty, boss variety, meta
-progression, PvP — is sequenced after the local fun is proven, matching the concept's
-scope tiers. The four pillars (cooperation is the core; fair learnable telegraphs; mastery
-over stats; small sharp arsenal) constrain every system's acceptance criteria.
-
----
-
-## Systems Enumeration
-
-| # | System Name | Category | Priority | Status | Design Doc | Depends On |
-|---|-------------|----------|----------|--------|------------|------------|
-| 1 | Co-op Input | Core | MVP | Designed (pending review) | [design/gdd/coop-input.md](coop-input.md) | — |
-| 2 | Arena | Core | MVP | Designed (pending review) | [design/gdd/arena.md](arena.md) | — |
-| 3 | Weapons Arsenal | Gameplay | MVP | Not Started | — | — |
-| 4 | Tank Locomotion | Core | MVP | Not Started | — | Co-op Input, Arena |
-| 5 | Combat & Projectiles | Gameplay | MVP | Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input, Arena |
-| 6 | Defensive Shield | Gameplay | MVP | Not Started | — | Co-op Input, Tank Locomotion |
-| 7 | Health, Down & Revive | Gameplay | MVP | Not Started | — | Combat & Projectiles, Tank Locomotion, Co-op Input |
-| 8 | Boss AI | Gameplay | MVP | Not Started | — | Arena, Combat & Projectiles, Tank Locomotion |
-| 9 | Dynamic Fit Camera | Core | MVP | Not Started | — | Tank Locomotion, Boss AI, Arena |
-| 10 | Loadout & Unlocks | Progression | MVP | Not Started | — | Weapons Arsenal |
-| 11 | Run Manager | Meta | MVP | Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input |
-| 12 | HUD (inferred) | UI | MVP | Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft) |
-| 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI |
-| 14 | Audio (inferred) | Audio | MVP | Not Started | — | Combat & Projectiles, Boss AI, Run Manager |
-| 15 | Online Co-op / Netcode | Core | Vertical Slice | Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
-| 16 | Menus & Lobby UX | UI | Vertical Slice | Not Started | — | Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input |
-| 17 | Solo-Scaled 1P Mode | Gameplay | Alpha | Not Started | — | Boss AI, Run Manager |
-| 18 | Difficulty Modes | Gameplay | Alpha | Not Started | — | Boss AI, Combat & Projectiles |
-| 19 | Boss Variants / Ladder | Gameplay | Alpha → Full Vision | Not Started | — | Boss AI, Run Manager |
-| 20 | Meta-Progression | Progression | Full Vision | Not Started | — | Loadout & Unlocks |
-| 21 | PvP | Gameplay | Full Vision | Not Started | — | Online Co-op / Netcode, Combat & Projectiles, Weapons Arsenal |
-
-> **📌 UX Flag — Co-op Input (row 1)**: this system contributes UI surfaces (join prompt, slot-device indicator, reconnect prompt, per-scheme control hints). In Pre-Production, run `/ux-design` for these before writing epics; stories cite `design/ux/[screen].md`, not the GDD. *(Noted 2026-07-22.)*
+- **单人模式 Solo play**：solo-scaled 1P 模式，层级 **Alpha** —— 不做 bot 队友 AI。Boss AI
+  从第一天起就必须带玩家数量缩放旋钮。（了结概念文档中的开放问题
+  “bot 队友还是 solo-scaled 难度？”。）
+- **HUD 范围**：MVP 采用**极简 HUD**（玩家 HP、boss HP、护盾冷却、救援提示、
+  phase sting）。“UI/菜单”按概念文档的层级表仍是 Vertical Slice 交付物。
+- **持久化 Persistence**：并入 **Loadout & Unlocks** —— 不单设存档系统 GDD（MVP 唯一的
+  持久化内容是武器解锁池）。
+- **评审模式 Review mode**：lean —— 跳过 TD-SYSTEM-BOUNDARY、PR-SCOPE、CD-SYSTEMS 三个 gate。
 
 ---
 
-## Categories
+## 概述 Overview
 
-| Category | Description | Systems In This Game |
-|----------|-------------|----------------------|
-| **Core** | Foundation systems everything depends on | Co-op Input, Arena, Tank Locomotion, Dynamic Fit Camera, Online Co-op / Netcode |
-| **Gameplay** | The systems that make the game fun | Combat & Projectiles, Defensive Shield, Health/Down/Revive, Boss AI, Weapons Arsenal, Solo-Scaled 1P, Difficulty Modes, Boss Variants / Ladder, PvP |
-| **Progression** | How the player's options grow | Loadout & Unlocks, Meta-Progression |
-| **UI** | Player-facing information displays | HUD, Menus & Lobby UX |
-| **Audio** | Sound and music systems | Audio |
-| **Meta** | Systems around the core loop | Run Manager |
-| **Feedback** (custom) | Game-feel presentation: sparks, shake, hit-stop, squash | Juice / Game-Feel Feedback |
-
-*(Template categories Economy, Persistence, and Narrative dropped — not applicable to this
-concept. Persistence is folded into Loadout & Unlocks per the 2026-07-21 decision.)*
+双坦合击是双人本地合作 boss-rush：两辆坦克、一座竞技场、一个多阶段 boss，反复挑战直至
+精通。机制上它需要：一个紧凑的手感核心（移动、战斗、护盾——均已通过原型验证）、一个
+扛起整场游戏的高风险 Boss AI、一套轻量的 roguelite 元循环（loadout、解锁、即时重试），
+以及一个明确服务于支柱 2 可读性（公平、可读的 telegraph）与 Sensation juice 的表现层。
+其余一切——线上合作、菜单、单人缩放、难度、boss 多样性、元进度、PvP——都排在本地乐趣
+被验证之后，与概念文档的范围层级一致。四大支柱（合作即核心；公平可学的 telegraph；
+精通胜于数值；小而锋利的武器池）约束着每个系统的验收标准。
 
 ---
 
-## Priority Tiers
+## 系统枚举 Systems Enumeration
 
-| Tier | Definition | Target Milestone | Design Urgency |
-|------|------------|------------------|----------------|
-| **MVP** | Required for the core loop: local 2P co-op, tank feel, 3-phase boss, shield, 6 weapons/pick-2, roguelite retry | First playable (4–8 weeks) | Design FIRST |
-| **Vertical Slice** | One complete polished experience + the online headline feature | Vertical slice / demo (+4–6 weeks) | Design SECOND |
-| **Alpha** | Complete mechanical scope in rough form: solo scaling, difficulty, boss variants | Alpha milestone (+6–10 weeks) | Design THIRD |
-| **Full Vision** | Boss ladder, meta-progression, PvP seasoning | Beta / Release (+3–6 months) | Design as needed |
+| # | 系统 System | 分类 Category | 优先级 Priority | 状态 Status | 设计文档 Design Doc | 依赖于 Depends On |
+|---|-------------|---------------|-----------------|-------------|---------------------|-------------------|
+| 1 | Co-op Input | Core | MVP | 已设计 Designed（待评审） | [design/gdd/coop-input.md](coop-input.md) | — |
+| 2 | Arena | Core | MVP | 已设计 Designed（待评审） | [design/gdd/arena.md](arena.md) | — |
+| 3 | Weapons Arsenal | Gameplay | MVP | 未开始 Not Started | — | — |
+| 4 | Tank Locomotion | Core | MVP | 未开始 Not Started | — | Co-op Input, Arena |
+| 5 | Combat & Projectiles | Gameplay | MVP | 未开始 Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input, Arena |
+| 6 | Defensive Shield | Gameplay | MVP | 未开始 Not Started | — | Co-op Input, Tank Locomotion |
+| 7 | Health, Down & Revive | Gameplay | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Co-op Input |
+| 8 | Boss AI | Gameplay | MVP | 未开始 Not Started | — | Arena, Combat & Projectiles, Tank Locomotion |
+| 9 | Dynamic Fit Camera | Core | MVP | 未开始 Not Started | — | Tank Locomotion, Boss AI, Arena |
+| 10 | Loadout & Unlocks | Progression | MVP | 未开始 Not Started | — | Weapons Arsenal |
+| 11 | Run Manager | Meta | MVP | 未开始 Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input |
+| 12 | HUD (inferred) | UI | MVP | 未开始 Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft) |
+| 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI |
+| 14 | Audio (inferred) | Audio | MVP | 未开始 Not Started | — | Combat & Projectiles, Boss AI, Run Manager |
+| 15 | Online Co-op / Netcode | Core | Vertical Slice | 未开始 Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
+| 16 | Menus & Lobby UX | UI | Vertical Slice | 未开始 Not Started | — | Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input |
+| 17 | Solo-Scaled 1P Mode | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Run Manager |
+| 18 | Difficulty Modes | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Combat & Projectiles |
+| 19 | Boss Variants / Ladder | Gameplay | Alpha → Full Vision | 未开始 Not Started | — | Boss AI, Run Manager |
+| 20 | Meta-Progression | Progression | Full Vision | 未开始 Not Started | — | Loadout & Unlocks |
+| 21 | PvP | Gameplay | Full Vision | 未开始 Not Started | — | Online Co-op / Netcode, Combat & Projectiles, Weapons Arsenal |
 
----
-
-## Dependency Map
-
-Systems sorted by dependency order — design and build from top to bottom.
-
-### Foundation Layer (no dependencies)
-
-1. **Co-op Input** — pure device routing/abstraction; the concept's emotional core (2 players, 1 couch) requires it before anything else can be designed. Open question this GDD owns: 2 gamepads vs keyboard-split; KBM must be a fully first-class path.
-2. **Arena** — bounds + spawn points; validated half-extent 16.
-3. **Weapons Arsenal** — pure data: ~6 weapon definitions, loud personalities, no best-use overlap (Pillar 4 hard cap).
-
-### Core Layer (depends on Foundation)
-
-1. **Tank Locomotion** — depends on: Co-op Input, Arena. (Validated: moveSpeed 9, accel 60, recoil 0.25.)
-2. **Combat & Projectiles** — depends on: Weapons Arsenal, Tank Locomotion, Co-op Input. Weapon stats define fire behavior; tank supplies muzzle/aim origin. Owns hit detection, damage events, weak-point multipliers. Pooling required from day one (prototype lesson).
-3. **Defensive Shield** — depends on: Co-op Input, Tank Locomotion. (Validated: 1.2s invuln / 3s cooldown.)
-4. **Health, Down & Revive** — depends on: Combat & Projectiles (subscribes to damage events — one-directional), Tank Locomotion (revive proximity), Co-op Input (revive interaction).
-
-### Feature Layer (depends on Core)
-
-1. **Boss AI** — depends on: Arena, Combat & Projectiles, Tank Locomotion. Fires through the shared projectile system; takes damage via hit events; targets player positions. Boss HP / weak points / phase thresholds live inside this system. **Must expose a player-count scaling hook** (for Alpha's Solo-Scaled 1P) and difficulty hooks from day one.
-2. **Dynamic Fit Camera** — depends on: Tank Locomotion, Boss AI. (Validated: zoom min 7 / max 18 / margin 3.5; extends to 2P framing.)
-3. **Loadout & Unlocks** — depends on: Weapons Arsenal. Owns unlock persistence (folded-in save responsibility).
-4. **Run Manager** — depends on: Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input. Run state machine: loadout → arena → win/lose → instant retry.
-
-### Presentation Layer (depends on Features)
-
-1. **HUD** — depends on: Health/Down/Revive, Defensive Shield, Boss AI, Run Manager. Minimal MVP scope per 2026-07-21 decision.
-2. **Juice / Game-Feel Feedback** — depends on: Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI. (Validated: hit-stop 0.05s rate-limited to 0.3s; screen shake on hit/fire.)
-3. **Audio** — depends on: Combat & Projectiles, Boss AI, Run Manager. Juice SFX + phase-charge stings + light adaptive layers.
-
-### Polish Layer (post-MVP, depends on the shipped core)
-
-1. **Online Co-op / Netcode** (Vertical Slice) — depends on: Co-op Input (input is what gets networked — a clean abstraction now pays off here), Combat & Projectiles, Health/Down/Revive, Boss AI. WebGL-compatible transport (WebRTC/WebSocket); model ADR deferred to `/create-architecture`.
-2. **Menus & Lobby UX** (Vertical Slice) — depends on: Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input.
-3. **Solo-Scaled 1P Mode** (Alpha) — depends on: Boss AI (scaling hook), Run Manager. Per 2026-07-21 decision: scaled difficulty, **no bot partner**.
-4. **Difficulty Modes** (Alpha) — depends on: Boss AI, Combat & Projectiles.
-5. **Boss Variants / Ladder** (Alpha → Full Vision) — depends on: Boss AI (variant framework), Run Manager.
-6. **Meta-Progression** (Full Vision) — depends on: Loadout & Unlocks.
-7. **PvP** (Full Vision) — depends on: Online Co-op / Netcode, Combat & Projectiles, Weapons Arsenal.
+> **📌 UX 标记 — Co-op Input（第 1 行）**：该系统会贡献 UI 界面（加入提示、槽位-设备指示器、
+> 重连提示、分方案的操作提示）。进入 Pre-Production 后，先为这些界面运行 `/ux-design`
+> 再写 epic；story 引用 `design/ux/[screen].md`，而非 GDD。*（记于 2026-07-22。）*
 
 ---
 
-## Recommended Design Order
+## 分类 Categories
 
-Combining dependency sort and priority. Complete and review each GDD before starting the
-next; independent systems at the same layer may be designed in parallel.
+| 分类 Category | 描述 Description | 本游戏中的系统 Systems In This Game |
+|---------------|------------------|-------------------------------------|
+| **Core** | 一切系统赖以建立的地基 | Co-op Input, Arena, Tank Locomotion, Dynamic Fit Camera, Online Co-op / Netcode |
+| **Gameplay** | 让游戏好玩的系统 | Combat & Projectiles, Defensive Shield, Health/Down/Revive, Boss AI, Weapons Arsenal, Solo-Scaled 1P, Difficulty Modes, Boss Variants / Ladder, PvP |
+| **Progression** | 玩家可选内容如何增长 | Loadout & Unlocks, Meta-Progression |
+| **UI** | 面向玩家的信息展示 | HUD, Menus & Lobby UX |
+| **Audio** | 声音与音乐系统 | Audio |
+| **Meta** | 围绕核心循环的系统 | Run Manager |
+| **Feedback**（自定义） | 手感表现：火花、震屏、hit-stop、squash | Juice / Game-Feel Feedback |
 
-| Order | System | Priority | Layer | Agent(s) | Est. Effort |
-|-------|--------|----------|-------|----------|-------------|
+*（模板中的 Economy、Persistence、Narrative 三个分类已移除——不适用于本概念。
+Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
+
+---
+
+## 优先级层级 Priority Tiers
+
+| 层级 Tier | 定义 Definition | 目标里程碑 Target Milestone | 设计紧迫度 Design Urgency |
+|-----------|-----------------|-----------------------------|---------------------------|
+| **MVP** | 核心循环必需：本地 2P 合作、坦克手感、3 阶段 boss、护盾、6 选 2 武器、roguelite 重试 | 首个可玩版本（4–8 周） | 最先设计 |
+| **Vertical Slice** | 一段完整打磨的体验 + 线上合作这个 headline 特性 | Vertical slice / demo（+4–6 周） | 第二优先 |
+| **Alpha** | 完整机制范围的粗糙版本：单人缩放、难度、boss 变体 | Alpha 里程碑（+6–10 周） | 第三优先 |
+| **Full Vision** | Boss 天梯、元进度、PvP 调味 | Beta / 发售（+3–6 个月） | 按需设计 |
+
+---
+
+## 依赖图 Dependency Map
+
+系统按依赖顺序排列——自上而下进行设计与实现。
+
+### 基础层 Foundation Layer（无依赖）
+
+1. **Co-op Input** —— 纯设备路由/抽象；概念的情感核心（2 名玩家、1 张沙发）要求它先于
+   其他任何系统被设计。该 GDD 负责的开放问题：双手柄 vs 键盘拆分；KBM 必须是完全
+   一等的路径。
+2. **Arena** —— 边界 + 出生点；已验证 half-extent 16。
+3. **Weapons Arsenal** —— 纯数据：约 6 个武器定义，个性张扬，无最佳用途重叠
+   （支柱 4 硬性上限）。
+
+### 核心层 Core Layer（依赖基础层）
+
+1. **Tank Locomotion** —— 依赖于：Co-op Input, Arena。（已验证：moveSpeed 9、accel 60、
+   recoil 0.25。）
+2. **Combat & Projectiles** —— 依赖于：Weapons Arsenal, Tank Locomotion, Co-op Input。
+   武器数值定义开火行为；坦克提供炮口/瞄准原点。拥有命中检测、伤害事件、弱点倍率。
+   从第一天起就必须做对象池（原型教训）。
+3. **Defensive Shield** —— 依赖于：Co-op Input, Tank Locomotion。（已验证：1.2s 无敌 /
+   3s 冷却。）
+4. **Health, Down & Revive** —— 依赖于：Combat & Projectiles（订阅伤害事件——单向）、
+   Tank Locomotion（救援距离）、Co-op Input（救援交互）。
+
+### 特性层 Feature Layer（依赖核心层）
+
+1. **Boss AI** —— 依赖于：Arena, Combat & Projectiles, Tank Locomotion。通过共享弹道系统
+   开火；经由命中事件承受伤害；以玩家位置为目标。Boss HP / 弱点 / 阶段阈值都活在本
+   系统内。**必须暴露玩家数量缩放 hook**（供 Alpha 的 Solo-Scaled 1P 使用），并从第一天
+   起暴露难度 hook。
+2. **Dynamic Fit Camera** —— 依赖于：Tank Locomotion, Boss AI。（已验证：zoom min 7 /
+   max 18 / margin 3.5；扩展到 2P 取景。）
+3. **Loadout & Unlocks** —— 依赖于：Weapons Arsenal。拥有解锁持久化（并入的存档职责）。
+4. **Run Manager** —— 依赖于：Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena,
+   Co-op Input。Run 状态机：loadout → 竞技场 → 胜/负 → 即时重试。
+
+### 表现层 Presentation Layer（依赖特性层）
+
+1. **HUD** —— 依赖于：Health/Down/Revive, Defensive Shield, Boss AI, Run Manager。
+   MVP 范围按 2026-07-21 决定从简。
+2. **Juice / Game-Feel Feedback** —— 依赖于：Combat & Projectiles, Tank Locomotion,
+   Defensive Shield, Boss AI。（已验证：hit-stop 0.05s，限频 0.3s；命中/开火时震屏。）
+3. **Audio** —— 依赖于：Combat & Projectiles, Boss AI, Run Manager。Juice SFX +
+   phase-charge sting + 轻量自适应分层。
+
+### 打磨层 Polish Layer（MVP 之后，依赖已交付的核心）
+
+1. **Online Co-op / Netcode**（Vertical Slice）—— 依赖于：Co-op Input（被网络化的正是
+   输入——现在做好抽象将来就有回报）、Combat & Projectiles、Health/Down/Revive、Boss AI。
+   WebGL 兼容的传输层（WebRTC/WebSocket）；模型 ADR 推迟到 `/create-architecture`。
+2. **Menus & Lobby UX**（Vertical Slice）—— 依赖于：Run Manager, Loadout & Unlocks,
+   Online Co-op / Netcode, Co-op Input。
+3. **Solo-Scaled 1P Mode**（Alpha）—— 依赖于：Boss AI（缩放 hook）、Run Manager。
+   按 2026-07-21 决定：缩放难度，**不做 bot 队友**。
+4. **Difficulty Modes**（Alpha）—— 依赖于：Boss AI, Combat & Projectiles。
+5. **Boss Variants / Ladder**（Alpha → Full Vision）—— 依赖于：Boss AI（变体框架）、
+   Run Manager。
+6. **Meta-Progression**（Full Vision）—— 依赖于：Loadout & Unlocks。
+7. **PvP**（Full Vision）—— 依赖于：Online Co-op / Netcode, Combat & Projectiles,
+   Weapons Arsenal。
+
+---
+
+## 推荐设计顺序 Recommended Design Order
+
+综合依赖排序与优先级。每份 GDD 完成并评审后再开始下一份；同层且相互独立的系统可以
+并行设计。
+
+| 顺序 Order | 系统 System | 优先级 Priority | 层 Layer | 负责 Agent | 预估工作量 Est. Effort |
+|------------|-------------|-----------------|----------|------------|------------------------|
 | 1 | Co-op Input | MVP | Foundation | game-designer | M |
 | 2 | Arena | MVP | Foundation | game-designer | S |
 | 3 | Weapons Arsenal | MVP | Foundation | game-designer, systems-designer | M |
-| 4 | Tank Locomotion | MVP | Core | game-designer | S (prototype pre-solved discovery) |
+| 4 | Tank Locomotion | MVP | Core | game-designer | S（原型已预先解决探索） |
 | 5 | Combat & Projectiles | MVP | Core | game-designer, systems-designer | M |
-| 6 | Defensive Shield | MVP | Core | game-designer | S (validated tuning) |
-| 7 | Health, Down & Revive | MVP | Core | game-designer | M (revive is unvalidated co-op territory) |
-| 8 | Boss AI | MVP | Feature | game-designer, ai-programmer (design consult) | **L** (3 phases × 2–3 patterns; top risk) |
-| 9 | Dynamic Fit Camera | MVP | Feature | game-designer | S (validated; adds 2P framing) |
-| 10 | Loadout & Unlocks | MVP | Feature | game-designer, economy-designer (unlock pacing consult) | M |
+| 6 | Defensive Shield | MVP | Core | game-designer | S（数值已验证） |
+| 7 | Health, Down & Revive | MVP | Core | game-designer | M（revive 是未验证的合作领域） |
+| 8 | Boss AI | MVP | Feature | game-designer, ai-programmer（设计咨询） | **L**（3 阶段 × 2–3 种 pattern；最高风险） |
+| 9 | Dynamic Fit Camera | MVP | Feature | game-designer | S（已验证；增加 2P 取景） |
+| 10 | Loadout & Unlocks | MVP | Feature | game-designer, economy-designer（解锁节奏咨询） | M |
 | 11 | Run Manager | MVP | Feature | game-designer | S |
 | 12 | HUD | MVP | Presentation | game-designer, ux-designer | M |
-| 13 | Juice / Game-Feel Feedback | MVP | Presentation | game-designer, sound-designer (SFX spec overlap) | M |
+| 13 | Juice / Game-Feel Feedback | MVP | Presentation | game-designer, sound-designer（SFX 规格重叠） | M |
 | 14 | Audio | MVP | Presentation | audio-director, sound-designer | M |
 
-*(Effort: S = 1 session, M = 2–3 sessions, L = 4+ sessions. Post-MVP systems are designed
-later via `/map-systems next` once the MVP tier is underway or complete.)*
+*（工作量：S = 1 个会话，M = 2–3 个会话，L = 4+ 个会话。MVP 之后的系统在 MVP 层级
+推进或完成后，经 `/map-systems next` 再行设计。）*
 
 ---
 
-## Circular Dependencies
+## 循环依赖 Circular Dependencies
 
-- **None found.**
-- **Standing requirement**: damage/hit flow must be **event-driven**. Boss AI ↔ Combat and
-  Combat → Health are only acyclic because Boss consumes Combat's API/events and Health
-  subscribes to damage events — never the reverse. If implementation makes Combat
-  reference Boss or Health directly, these become real cycles. Flagged for
-  `/create-architecture`.
-
----
-
-## High-Risk Systems
-
-| System | Risk Type | Risk Description | Mitigation |
-|--------|-----------|------------------|------------|
-| Boss AI | Design | The whole game rests on one fight; telegraph fairness (Pillar 2) must hold across 3 escalating phases | Prototype-validated patterns exist (beam, spiral, curving/expanding; 0.85s telegraph); per-pattern legibility design tests; vertical-slice validation |
-| Co-op emergent fun (crosses Co-op Input, Health/Down/Revive, Camera) | Design | Mirror coordination / crossfire / revive unproven — prototype was 1P; concept defers validation | Tracked in concept open questions; validate in 2P prototype or vertical slice **before Production** |
-| Combat & Projectiles | Technical | Projectile-heavy 2D stutters without pooling (prototype lesson); rapid-fire hit-stop spam | Object pooling from day one; hit-stop rate-limit 0.3s; both written into the GDD's acceptance criteria |
-| Online Co-op / Netcode | Technical | WebGL blocks raw UDP — needs WebRTC/WebSocket transport; netcode model undecided; feel at 80ms unvalidated | Sequenced post-MVP; model ADR in `/create-architecture`; candidate: Photon Fusion or NGO + WebSocket adapter |
-| Juice / Game-Feel Feedback | Design | Concept names game feel the make-or-break risk | Prototype verdict PROCEED; formalize validated tuning (shake, hit-stop, sparks) in the GDD |
+- **未发现。**
+- **长期要求**：伤害/命中流程必须**事件驱动**。Boss AI ↔ Combat 与 Combat → Health
+  之所以无环，只是因为 Boss 消费 Combat 的 API/事件、Health 订阅伤害事件——绝不反向。
+  如果实现时让 Combat 直接引用 Boss 或 Health，这些就会变成真正的环。已标记给
+  `/create-architecture`。
 
 ---
 
-## Progress Tracker
+## 高风险系统 High-Risk Systems
 
-| Metric | Count |
-|--------|-------|
-| Total systems identified | 21 |
-| Design docs started | 2 |
-| Design docs reviewed | 0 |
-| Design docs approved | 0 |
-| MVP systems designed | 2/14 |
-| Vertical Slice systems designed | 0/2 |
+| 系统 System | 风险类型 Risk Type | 风险描述 Risk Description | 缓解措施 Mitigation |
+|-------------|--------------------|---------------------------|---------------------|
+| Boss AI | 设计 | 整场游戏压在一场战斗上；telegraph 公平性（支柱 2）必须在 3 个递升阶段中都成立 | 已有原型验证过的 pattern（beam、spiral、curve/扩散；0.85s telegraph）；逐 pattern 的可读性设计测试；vertical slice 验证 |
+| 合作涌现乐趣（横跨 Co-op Input、Health/Down/Revive、Camera） | 设计 | mirror coordination / crossfire / revive 未被证明——原型是 1P；概念文档推迟了验证 | 在概念开放问题中跟踪；进入 Production **之前**用 2P 原型或 vertical slice 验证 |
+| Combat & Projectiles | 技术 | 弹幕密集的 2D 不做对象池会卡顿（原型教训）；高射速引发 hit-stop 刷屏 | 从第一天起做对象池；hit-stop 限频 0.3s；两者都写进 GDD 验收标准 |
+| Online Co-op / Netcode | 技术 | WebGL 禁用原始 UDP——需要 WebRTC/WebSocket 传输；netcode 模型未定；80ms 下的手感未验证 | 排在 MVP 之后；模型 ADR 在 `/create-architecture`；候选：Photon Fusion 或 NGO + WebSocket 适配器 |
+| Juice / Game-Feel Feedback | 设计 | 概念文档把游戏手感列为成败攸关的风险 | 原型结论 PROCEED；在 GDD 中固化已验证数值（震屏、hit-stop、火花） |
 
 ---
 
-## Next Steps
+## 进度追踪 Progress Tracker
 
-- [x] Review and approve this systems enumeration (approved 2026-07-21)
-- [ ] Design MVP-tier systems in order (use `/design-system [system-name]` or `/map-systems next`)
-- [ ] Run `/design-review` on each completed GDD
-- [ ] (Optional) Run `/gate-check systems-design` for formal director sign-off on the system set
-- [ ] Run `/gate-check pre-production` when MVP systems are designed
-- [ ] Validate the highest-risk systems (Boss AI, 2P co-op fun) with `/vertical-slice` before committing to Production
+| 指标 Metric | 数量 Count |
+|-------------|------------|
+| 已识别系统总数 | 21 |
+| 已开始的设计文档 | 2 |
+| 已评审的设计文档 | 0 |
+| 已批准的设计文档 | 0 |
+| 已设计的 MVP 系统 | 2/14 |
+| 已设计的 Vertical Slice 系统 | 0/2 |
+
+---
+
+## 后续步骤 Next Steps
+
+- [x] 评审并批准本系统枚举（2026-07-21 已批准）
+- [ ] 按顺序设计 MVP 层级的系统（使用 `/design-system [system-name]` 或 `/map-systems next`）
+- [ ] 对每份完成的 GDD 运行 `/design-review`
+- [ ] （可选）运行 `/gate-check systems-design`，对系统集做正式总监签核
+- [ ] MVP 系统设计完成后运行 `/gate-check pre-production`
+- [ ] 在投入 Production 之前，用 `/vertical-slice` 验证最高风险系统（Boss AI、2P 合作乐趣）

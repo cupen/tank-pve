@@ -1,11 +1,15 @@
 # Session State
 
-*Last updated: 2026-07-22*
+*Last updated: 2026-07-28*
 
 ## Current Phase
 **Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress **2/14 MVP**. ① Co-op Input ✅ · ② Arena ✅ (both Designed, pending review). **Next: ③ Weapons Arsenal** via `/design-system weapons-arsenal` (M-effort; needs systems-designer for stats). Remaining: ③ Weapons → ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
 
 ## Just Completed
+- **文档中文化 4/4 ✅ 队列完成**（2026-07-28）→ `design/gdd/arena.md` 已译为中文（双语标题；常量名/锚点名/系统名/GWT 与 [Automated] 标记保持英文；数值与派生事实原样保留）。四份既有文档全部中文化完毕。
+- **文档中文化 3/4**（2026-07-28）→ `design/gdd/coop-input.md` 已译为中文（双语标题；verb/系统名/变量名/配置名/GIVEN-WHEN-THEN 与 [Automated] 标记保持英文）。顺带修正 2 处原文遗留：Tuning Knobs 悬空引用 "Section C" → 核心规则一节；UI Requirements "four required prompts" 与表中 5 行不符 → 改为计数中性表述。
+- **文档中文化 2/4**（2026-07-28）→ `design/gdd/systems-index.md` 已译为中文（双语标题；系统名/Agent 名/技能名/文件路径保持英文）。剩余队列：coop-input → arena。
+- **文档中文化 1/4**（2026-07-28）→ `design/gdd/game-concept.md` 已译为中文（双语标题、术语保留英文）；顺带更正 Status: Draft → 已批准 Approved（2026-07-15 design-review）。
 - `/design-system arena` (2026-07-22, lean) → **GDD complete** — half-extent 16 (validated), edge-flush clamp (no slide-boost), spawns P1(−4,−12)/P2(+4,−12)/Boss(0,+8) w/ 20.4u reaction window, uniform despawn ±20, anchors incl. boss-bar (0,16.6), F1–F3 + frame-rate independence, 23 acceptance criteria (qa-lead PASS-WITH-ADDITIONS incorporated). Registry: 3 formulas + 5 constants. Index: Combat/Camera/HUD deps += Arena.
 - `/design-system coop-input` (2026-07-22, lean) → **GDD complete** — 5 device configs (incl. keyboard-split "FC mode": aim-follows-move + strafe-lock), menu/loadout join only, fixed MVP bindings, binary move (dz 0.20), mouse ε 0.05, aim snap normative, downstream contract D1–D7. systems-designer consulted (Formulas), qa-lead consulted (Acceptance Criteria — PASS-WITH-ADDITIONS, all incorporated). CD-GDD-ALIGN skipped (lean).
 - `/map-systems` (2026-07-21, lean) → **systems index written** — enumeration (14 MVP + 7 post-MVP), dependency map (acyclic; event-driven damage flow required), design order 1–14, high-risk register (5), progress tracker 0/21. Review-mode gates skipped (TD-SYSTEM-BOUNDARY, PR-SCOPE, CD-SYSTEMS).
@@ -22,7 +26,7 @@
 - **Validated tuning**: moveSpeed 9 · accel 60 · fireRate 0.11 · projectileSpeed 17 · recoil 0.25 · telegraph 0.85s / beam 0.35s / cooldown 2.0s · shield 1.2s / 3s · arena half 16 · camera fit-zoom 7/18/3.5 · hit-stop 0.05s rate-limited 0.3s · boss HP 1000
 
 ## Key Decisions (cumulative)
-- **文档语言约定 (2026-07-22)**: 所有输出文档用中文撰写 — 双语章节标题（如 `## 概述 Overview`，保技能兼容）· 技术术语保留英文（deadzone, hit-stop, frame 等）· 公式名/变量名/registry 键/文件名保持英文。范围：新文档 + 翻译已有 4 份（game-concept → systems-index → coop-input → arena，建议每份在新会话中逐份翻译）。
+- **文档语言约定 (2026-07-22)**: 所有输出文档用中文撰写 — 双语章节标题（如 `## 概述 Overview`，保技能兼容）· 技术术语保留英文（deadzone, hit-stop, frame 等）· 公式名/变量名/registry 键/文件名保持英文。范围：新文档 + 翻译已有 4 份（~~game-concept~~ ✅、~~systems-index~~ ✅、~~coop-input~~ ✅、~~arena~~ ✅，全部于 2026-07-28 完成 —— 翻译队列已清空）。
 - **Concept**: 2D top-down **co-op boss-rush** tank action (roguelite retry) — NOT deathmatch
 - **Platform**: PC (Steam) + WebGL · **Engine**: **Unity 2022.3 LTS** (URP 2D, Physics2D)
 - **Visual**: clean vector / flat (lean seed; full identity in `/art-bible`)
@@ -50,12 +54,21 @@
 - Co-op input scheme: 2 gamepads vs keyboard-split → Co-op Input GDD (first in design order)
 - Co-op (2P) validation: **DEFERRED per user (2026-07-15)** → vertical slice / end; tracked in concept doc Open Questions, not a blocker
 
-## Files Touched This Session (2026-07-22)
+## Files Touched This Session (2026-07-28)
+- `design/gdd/arena.md` — 全文译为中文（双语标题保留英文）
+- `design/gdd/coop-input.md` — 全文译为中文（双语标题保留英文）；顺带修正 2 处原文遗留（见 Just Completed）
+- `design/gdd/game-concept.md` — 全文译为中文（双语标题保留英文）；Status 更正为已批准 Approved
+- `design/gdd/systems-index.md` — 全文译为中文（双语标题；系统名/Agent 名/路径保持英文）
+- `production/session-state/active.md` — this file
+
+<details><summary>Files touched 2026-07-22 (GDD session: coop-input + arena)</summary>
+
 - `design/gdd/coop-input.md` — Co-op Input GDD (created, complete)
 - `design/gdd/arena.md` — Arena GDD (created, complete)
 - `design/gdd/systems-index.md` — rows 1+2 status/links, deps amendments (11, 16 += Co-op Input; 5, 9, 12 += Arena), UX flag, tracker 2/14
 - `design/registry/entities.yaml` — 6 formulas + 6 constants registered (coop-input: 3F/1C; arena: 3F/5C)
 - `production/session-state/active.md` — this file
+</details>
 
 <details><summary>Files touched 2026-07-21 (systems decomposition session)</summary>
 

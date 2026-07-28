@@ -1,174 +1,174 @@
-# Co-op Input
+# 合作输入 Co-op Input
 
-> **Status**: Designed (pending review — run `/design-review design/gdd/coop-input.md` in a fresh session)
-> **Author**: cupen + Claude (design-system skill)
-> **Last Updated**: 2026-07-22
-> **Implements Pillar**: Pillar 1 (合作即核心 / Cooperation is the core); enables Pillar 3 (精通胜于数值 / Mastery over stats)
+> **状态 Status**：已设计 Designed（待评审 —— 在新会话中运行 `/design-review design/gdd/coop-input.md`）
+> **作者 Author**：cupen + Claude (design-system skill)
+> **最近更新 Last Updated**：2026-07-22
+> **承载支柱 Implements Pillar**：支柱 1（合作即核心 / Cooperation is the core）；使能支柱 3（精通胜于数值 / Mastery over stats）
 
-## Overview
+## 概述 Overview
 
-Co-op Input is the foundation system that converts physical input devices into the game's device-agnostic verb set (Move, Aim, Fire, Shield, Revive, plus menu navigation). It owns three responsibilities: **verb abstraction** — each gameplay action is defined once, and downstream systems (Tank Locomotion, Combat & Projectiles, Defensive Shield, Health/Down & Revive) consume verbs without knowing which physical device produced them; **device routing** — assigning connected devices to Player 1 / Player 2 slots across all supported configurations (the exact configuration set — 2 gamepads vs keyboard-split — is this GDD's core open question, resolved in Detailed Design); and **join & conflict rules** — how a second player enters a local session and how device contention is resolved.
+Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设备无关的 verb 集（Move、Aim、Fire、Shield、Revive，以及菜单导航）。它承担三项职责：**verb 抽象**——每个游戏动作只定义一次，下游系统（Tank Locomotion、Combat & Projectiles、Defensive Shield、Health/Down & Revive）只消费 verb，无需知道它们来自哪个物理设备；**设备路由**——在所有受支持的配置下，把已连接的设备分配给 Player 1 / Player 2 槽位（具体的配置集合——双手柄还是 keyboard-split（两人分半键盘）——是本 GDD 的核心开放问题，已在详细设计中解决）；以及**加入与冲突规则**——第二名玩家如何进入本地会话、设备争用如何裁定。
 
-Players never interact with Co-op Input directly; it is invisible when working correctly. Without it, the game loses three things: downstream systems would hardcode device checks (every new device configuration would mean code changes across four systems), KBM would rot into a second-class fallback — unacceptable, because WebGL gamepad support is inconsistent and KBM must remain a fully first-class experience per the technical preferences — and the future online netcode (Vertical Slice) would have no clean input stream to synchronize. The design constraint carried through every section of this GDD: **gamepad is the primary feel target; KBM is an equally complete experience.**
+玩家永远不会直接与 Co-op Input 打交道；它工作正常时是隐形的。没有它，游戏会失去三样东西：下游系统将被迫硬编码设备检查（每新增一种设备配置都要改动四个系统的代码）；KBM 会腐化成二等兜底方案——这是不可接受的，因为 WebGL 的手柄支持并不稳定，按技术偏好 KBM 必须保持完全一等公民的体验；而未来的线上 netcode（Vertical Slice）也将没有干净的输入流可供同步。贯穿本 GDD 每一节的设计约束：**手柄是手感的主要目标；KBM 是同等完整的体验。**
 
-## Player Fantasy
+## 玩家幻想 Player Fantasy
 
-**The direct layer — "the controls disappear."** Within thirty seconds of picking up either device, the player stops thinking about input entirely: they think *dodge* and the tank is already moving; they think *shield* and it snaps up between them and the beam. The fantasy is not "using a controller well" — it is the fighting-game feeling of pure intent-to-action, where every death is **owned** ("I mistimed") and never **excused** ("the input ate it"). This is the substrate of Pillar 3 (精通胜于数值 / mastery over stats): mastery can only be the growth axis if the game faithfully executes what the player's hands decided. The prototype's best moments — 花式走位躲弹反击 (fancy footwork into a counterattack) and 千钧一发之际开盾 (the frame-perfect clutch shield) — are exactly what this layer must never get in the way of, on *any* supported device, keyboard or gamepad.
+**直接层——"操作消失"。**玩家拿起任意一种设备，三十秒内就会彻底忘记输入的存在：心想*闪避*，坦克已经在移动；心想*护盾*，盾已瞬间立在它与光束之间。这种幻想不是"把控制器用得好"——而是格斗游戏那种纯粹的意念到动作：每次阵亡都是**自己认领的**（"我时机按错了"），而不是**可以甩锅的**（"输入吞了我的操作"）。这是支柱 3（精通胜于数值 / mastery over stats）的地基：只有当游戏忠实执行玩家双手的决定，精通才能成为成长轴。原型中最爽的时刻——花式走位躲弹反击与千钧一发之际开盾——正是这一层在*任何*受支持设备上（无论键盘还是手柄）都绝不能妨碍的东西。
 
-**The infrastructure layer — "hand a friend a controller and you're playing."** The emotional anchor is the FC memory: two players, one couch, one screen, zero setup ceremony. The second player grabs a gamepad (or takes half the keyboard), presses a button, and is *in* — no menu maze, no configuration ritual. Cooperation being the core (Pillar 1) starts before the first shot is fired: the barrier to playing together must be low enough that "want to try this boss?" is a 10-second yes. Players should never think about device routing at all — it simply works, for both of them, on whatever they have plugged in.
+**基础设施层——"递个手柄给朋友，就能开玩"。**情感锚点是 FC 记忆：两名玩家、一张沙发、一个屏幕、零设置仪式。第二名玩家抄起一个手柄（或接过半个键盘），按下一个键，就*进来了*——没有菜单迷宫，没有配置仪式。合作即核心（支柱 1）在第一发子弹射出之前就已经开始：一起玩的门槛必须低到"要不要试试这个 boss？"是一个 10 秒钟的"好啊"。玩家永远不该思考设备路由——它就是能用，对两个人都是，无论他们插着什么设备。
 
-**Reference points:** *Cuphead*'s couch co-op (drop-in second player), *Enter the Gungeon*'s input immediacy (intent = action; deaths feel owned), and the FC *Battle City* memory itself (two tanks, one keyboard, instant start).
+**参照系：** *Cuphead* 的沙发合作（二号玩家随时加入）、*Enter the Gungeon* 的输入即时性（意念 = 动作；死亡由自己认领），以及 FC《坦克大战 / Battle City》记忆本身（两辆坦克、一个键盘、即刻开局）。
 
-## Detailed Design
+## 详细设计 Detailed Design
 
-### Core Rules
+### 核心规则 Core Rules
 
-**Player slots.** The game has exactly two player slots, P1 and P2. P1 is claimed at launch (first active device). P2 is claimed by joining. A run requires ≥1 assigned slot; game-mode rules (solo scaling vs. co-op) belong to Run Manager, not this system.
+**玩家槽位 Player slots.** 游戏有且仅有两个玩家槽位：P1 与 P2。P1 在启动时被认领（第一个活跃设备）。P2 通过 join 认领。开一局需要 ≥1 个已分配槽位；游戏模式规则（solo 缩放还是 co-op）属于 Run Manager，不属于本系统。
 
-**Verb set.** All gameplay input is expressed as these device-agnostic verbs, indexed per player. Downstream systems consume verbs only — **no system may read a physical device directly.**
+**动词集 Verb set.** 所有游戏输入都表示为这组设备无关的 verb，按玩家索引。下游系统只消费 verb——**任何系统不得直接读取物理设备。**
 
-| Verb | Type | Consumed by | Notes |
+| Verb | 类型 Type | 消费方 Consumed by | 备注 Notes |
 |---|---|---|---|
-| `Move` | Vector2, continuous | Tank Locomotion | Normalized, deadzoned |
-| `AimDirection` | Vector2, world-space, continuous | Tank Locomotion (turret), Combat | Always valid; never zero-length (holds last direction) |
-| `Fire` | Button, held + pressed-edge | Combat & Projectiles | Hold = continuous fire; in keyboard-split, hold also strafe-locks |
-| `Shield` | Button, pressed-edge | Defensive Shield | Edge-triggered burst |
-| `Revive` | Button, held | Health, Down & Revive | Hold near downed partner |
-| `Pause` | Button, pressed-edge | Run Manager | Either player may pause |
-| `Navigate` / `Confirm` / `Cancel` | Vector2 / edge / edge | Loadout, Menus (VS) | Confirm on an unassigned device = Join |
-| *(implicit)* `Join` | device-activity event | Run Manager | See join rules |
+| `Move` | Vector2，连续 | Tank Locomotion | 已归一化、已过 deadzone |
+| `AimDirection` | Vector2，世界空间，连续 | Tank Locomotion（炮塔）、Combat | 始终有效；绝不为零向量（保持上一方向） |
+| `Fire` | Button，held + pressed-edge | Combat & Projectiles | 按住 = 连续开火；keyboard-split 中按住同时触发 strafe-lock |
+| `Shield` | Button，pressed-edge | Defensive Shield | 边沿触发的爆发 |
+| `Revive` | Button，held | Health, Down & Revive | 在倒地队友旁按住 |
+| `Pause` | Button，pressed-edge | Run Manager | 任一玩家都可暂停 |
+| `Navigate` / `Confirm` / `Cancel` | Vector2 / edge / edge | Loadout、Menus (VS) | 未分配设备上的 Confirm = Join |
+| *（隐式）* `Join` | 设备活动事件 | Run Manager | 见加入规则 |
 
-**Supported configurations (all five, per 2026-07-22 decision):**
+**受支持的配置 Supported configurations（全部五种，依据 2026-07-22 决定）：**
 
-| Config | Players | P1 scheme | P2 scheme |
+| 配置 Config | 玩家数 Players | P1 方案 P1 scheme | P2 方案 P2 scheme |
 |---|---|---|---|
 | Solo KBM | 1 | KBM | — |
 | Solo Gamepad | 1 | Gamepad 1 | — |
 | Co-op Dual Pad | 2 | Gamepad 1 | Gamepad 2 |
 | Co-op Mixed | 2 | KBM | Gamepad 1 |
-| Co-op Keyboard-Split | 2 | KB-left | KB-right (mouse unbound — symmetric kits) |
+| Co-op Keyboard-Split | 2 | KB-left | KB-right（鼠标不绑定——双方装备对称） |
 
-**Default bindings (MVP fixed; rebinding arrives with VS menus):**
+**默认绑定 Default bindings（MVP 固定；rebinding 随 VS 菜单到来）：**
 
-| Scheme | Move | Aim | Fire (hold) | Shield | Revive (hold) | Pause |
+| 方案 Scheme | Move | 瞄准 Aim | Fire（held） | Shield | Revive（held） | Pause |
 |---|---|---|---|---|---|---|
-| KBM | WASD | Mouse position | LMB | RMB | E | Esc |
-| Gamepad | Left stick | Right stick | RT | LT | A / ✕ | Start |
+| KBM | WASD | 鼠标位置 | LMB | RMB | E | Esc |
+| Gamepad | 左摇杆 | 右摇杆 | RT | LT | A / ✕ | Start |
 | KB-left (P1) | WASD | aim-follows-move | Space | Left Shift | E | Esc |
-| KB-right (P2) | Arrows | aim-follows-move | Enter | Right Shift | `/` | Esc |
+| KB-right (P2) | 方向键 | aim-follows-move | Enter | Right Shift | `/` | Esc |
 
-*(Split bindings are provisional defaults — must be laptop-safe (no numpad), avoid OS-reserved combos, and be validated in the 2P co-op playtest. Listed as tuning knobs.)*
+*（分半绑定为临时默认值——必须笔记本安全（无小键盘）、避开 OS 保留组合键，并在 2P co-op playtest 中验证。已列为调优旋钮。）*
 
-**Aim models per scheme:**
-1. **Mouse**: `AimDirection = normalize(cursorWorld − tankPos)`, every frame. Absolute, no persistence needed.
-2. **Gamepad**: if right-stick magnitude > deadzone, `AimDirection = normalize(stick)`; otherwise **retain last non-zero direction** (turret holds aim when the stick is released).
-3. **Keyboard-split (FC mode)**: `AimDirection` follows current `Move` direction. **While Fire is held, the turret strafe-locks** at the direction captured when Fire was pressed; on Fire release, the turret resumes following movement. This preserves shoot-while-retreating (kiting) on a single keyboard.
+**各方案的瞄准模型 Aim models per scheme：**
+1. **鼠标 Mouse**：`AimDirection = normalize(cursorWorld − tankPos)`，每帧计算。绝对定位，无需保持状态。
+2. **手柄 Gamepad**：若右摇杆幅值 > deadzone，则 `AimDirection = normalize(stick)`；否则**保留最后非零方向**（摇杆回中后炮塔保持瞄准）。
+3. **键盘分半（FC 模式）Keyboard-split (FC mode)**：`AimDirection` 跟随当前 `Move` 方向。**当 Fire 按住时，炮塔 strafe-lock** 在按下 Fire 瞬间捕获的方向；松开 Fire 后，炮塔恢复跟随移动。这在一块键盘上保住了边退边射（kiting）的可能。
 
-**Join & conflict rules:**
-1. Join is enabled in menu/loadout states only — **no mid-run join in MVP** (runs are 3–5 min).
-2. Any button press on an unassigned device while join-enabled claims the next free slot (with visible "P2 joined" feedback).
-3. A bound device drives exactly one slot; its input has no effect on any other slot (no cross-talk).
-4. Contention for a slot is first-come-first-served; later devices are ignored until a slot frees.
-5. P2 may unjoin at loadout (Cancel releases the slot). P1 cannot unjoin.
-6. **Mid-run gamepad disconnect**: the run pauses immediately with a reconnect prompt; reconnecting resumes play, or either player may quit to menu. (Keyboard has no detectable disconnect — this rule is gamepad-only.)
+**加入与冲突规则 Join & conflict rules：**
+1. 仅在菜单/loadout 状态开放 join——**MVP 不支持局中 join**（一局 3–5 分钟）。
+2. join 开放期间，未分配设备上的任意按键按下即认领下一个空槽位（并有可见的 "P2 joined" 反馈）。
+3. 一个已绑定设备只驱动一个槽位；其输入对任何其他槽位无效（无串扰）。
+4. 槽位争用先到先得；后来的设备被忽略，直到有槽位空出。
+5. P2 可在 loadout 退出加入（unjoin；Cancel 释放槽位）。P1 不能 unjoin。
+6. **局中手柄断连 Mid-run gamepad disconnect**：立即暂停本局并显示重连提示；重连后恢复游戏，或任一玩家可退回主菜单。（键盘没有可检测的断连——此规则仅适用于手柄。）
 
-### States and Transitions
+### 状态与转换 States and Transitions
 
-**Player slot lifecycle:**
+**玩家槽位生命周期 Player slot lifecycle：**
 
-| State | Meaning | Entered by | Exited by |
+| 状态 State | 含义 Meaning | 进入方式 Entered by | 退出方式 Exited by |
 |---|---|---|---|
-| `Unassigned` | No device bound | Launch (P2), unjoin, quit-to-menu | Device claim → `AssignedIdle` |
-| `AssignedIdle` | Device bound, in menus/loadout | Claim, run end | Run start → `Active`; unjoin → `Unassigned` |
-| `Active` | In a run, verbs flowing | Run start | Run end → `AssignedIdle`; pad disconnect → `Suspended` |
-| `Suspended` | Device lost mid-run; run paused | Pad disconnect | Reconnect → `Active`; quit-to-menu → `Unassigned` |
+| `Unassigned` | 无设备绑定 | 启动（P2）、unjoin、退回主菜单 | 设备认领 → `AssignedIdle` |
+| `AssignedIdle` | 设备已绑定，处于菜单/loadout | 认领、一局结束 | 开局 → `Active`；unjoin → `Unassigned` |
+| `Active` | 局中，verb 持续流动 | 开局 | 一局结束 → `AssignedIdle`；手柄断连 → `Suspended` |
+| `Suspended` | 局中设备丢失；本局已暂停 | 手柄断连 | 重连 → `Active`；退回主菜单 → `Unassigned` |
 
-**Turret aim (keyboard-split only):** `FollowMove` → (Fire pressed) → `StrafeLocked` → (Fire released) → `FollowMove`.
+**炮塔瞄准（仅 keyboard-split）Turret aim (keyboard-split only)：** `FollowMove` →（Fire 按下）→ `StrafeLocked` →（Fire 松开）→ `FollowMove`。
 
-### Interactions with Other Systems
+### 与其他系统的交互 Interactions with Other Systems
 
-**Upstream:** none (foundation system).
+**上游 Upstream：** 无（基础系统）。
 
-**Downstream contract — the interface all consumers use:**
+**下游契约 Downstream contract —— 所有消费方使用的接口：**
 
-| Consumer | Receives | Delivery | Timing |
+| 消费方 Consumer | 接收 Receives | 投递方式 Delivery | 时机 Timing |
 |---|---|---|---|
-| Tank Locomotion | `Move`, `AimDirection` | Polled snapshot | Per-frame |
-| Combat & Projectiles | `Fire` held + pressed-edge | Poll + event | Per-frame |
-| Defensive Shield | `Shield` pressed-edge | Event | On press |
-| Health, Down & Revive | `Revive` held (per player) | Polled | Per-frame |
-| Run Manager | `Pause` edge; `PlayerJoined` / `PlayerLeft` / `DeviceDisconnected` | Events | On occurrence |
-| Loadout / Menus (VS) | `Navigate`, `Confirm`, `Cancel` | Events | On occurrence |
-| Online Co-op / Netcode (VS) | The complete per-player verb stream — **the abstraction seam**: everything above is plain serializable data, so netcode synchronizes verbs without touching devices | — | — |
+| Tank Locomotion | `Move`、`AimDirection` | 轮询快照 | 每帧 |
+| Combat & Projectiles | `Fire` held + pressed-edge | 轮询 + 事件 | 每帧 |
+| Defensive Shield | `Shield` pressed-edge | 事件 | 按下时 |
+| Health, Down & Revive | `Revive` held（按玩家） | 轮询 | 每帧 |
+| Run Manager | `Pause` 边沿；`PlayerJoined` / `PlayerLeft` / `DeviceDisconnected` | 事件 | 发生时 |
+| Loadout / Menus (VS) | `Navigate`、`Confirm`、`Cancel` | 事件 | 发生时 |
+| Online Co-op / Netcode (VS) | 完整的按玩家 verb 流——**抽象接缝**：以上一切都是纯可序列化数据，netcode 同步 verb 而无需触碰设备 | — | — |
 
-Contract guarantees: (1) verbs are per-player-indexed; (2) one consistent input snapshot per frame — a consumer polling twice in the same frame sees identical values; (3) `AimDirection` is never zero-length.
+契约保证：(1) verb 按玩家索引；(2) 每帧一份一致的输入快照——同一帧内轮询两次的消费方看到完全相同的值；(3) `AimDirection` 绝不为零向量。
 
-> ✅ **Index amendment applied (2026-07-22)**: Run Manager's Depends On in the systems index now includes Co-op Input (it consumes `Pause`/join events).
+> ✅ **索引修订已落实 Index amendment applied（2026-07-22）**：系统索引中 Run Manager 的 Depends On 现已包含 Co-op Input（它消费 `Pause`/join 事件）。
 
-## Formulas
+## 公式 Formulas
 
-### F1 — Mouse Aim Direction
+### F1 — 鼠标瞄准方向 Mouse Aim Direction
 
-The `mouse_aim_direction` formula is defined as:
+`mouse_aim_direction` 公式定义为：
 
 `cursorWorld = ScreenToWorld(cursorScreen); d = cursorWorld − aimOrigin; AimDirection = (|d| ≥ ε) ? d / |d| : AimDirection_prev`
 
-**Variables:**
+**变量 Variables：**
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Cursor position | `cursorScreen` | Vector2 (px) | [0,0]–[screenW, screenH] | Mouse position in screen pixels this frame |
-| Aim origin | `aimOrigin` | Vector2 (world) | arena bounds | Turret pivot of the player tank, supplied per frame by Tank Locomotion |
-| Cursor world | `cursorWorld` | Vector2 (world) | unbounded | Screen→world projection using the **current frame's** camera state (fit-camera zoom 7–18 changes this mapping per frame) |
-| Offset | `d` | Vector2 (world) | unbounded | Cursor offset from tank |
-| Dead radius | `ε` | float (world u) | 0.03–0.1, default **0.05** | Radius around tank center inside which aim holds (prototype validated ≈0.032) |
-| Previous aim | `AimDirection_prev` | Vector2 (unit) | \|·\|=1 | Last frame's output (retain-last) |
+| 光标位置 | `cursorScreen` | Vector2 (px) | [0,0]–[screenW, screenH] | 本帧鼠标位置（屏幕像素） |
+| 瞄准原点 | `aimOrigin` | Vector2 (world) | 竞技场边界内 | 玩家坦克的炮塔转轴，由 Tank Locomotion 每帧提供 |
+| 光标世界坐标 | `cursorWorld` | Vector2 (world) | 无界 | 使用**当前帧**相机状态做屏幕→世界投影（fit-camera zoom 7–18 会逐帧改变该映射） |
+| 偏移 | `d` | Vector2 (world) | 无界 | 光标相对坦克的偏移 |
+| 死区半径 | `ε` | float (world u) | 0.03–0.1，默认 **0.05** | 坦克中心周围的保持半径，进入其中瞄准保持不动（原型验证值 ≈0.032） |
+| 上一帧瞄准 | `AimDirection_prev` | Vector2 (unit) | \|·\|=1 | 上一帧的输出（retain-last） |
 
-**Output range:** always unit-length, never zero-length; continuous 360°.
-**Example:** ortho size 10, 1920×1080; cursor px (1440, 810) → `cursorWorld ≈ (8.89, 5.0)`; tank at (3, 2) → `d = (5.89, 3.0)`, `|d| ≈ 6.61 ≥ 0.05` → `AimDirection ≈ (0.891, 0.454)`. Cursor at (3.01, 2.01) → `|d| ≈ 0.014 < ε` → outputs `AimDirection_prev` (no turret jitter).
+**输出范围 Output range：** 始终为单位长度，绝不为零；连续 360°。
+**示例 Example：** ortho size 10，1920×1080；光标像素 (1440, 810) → `cursorWorld ≈ (8.89, 5.0)`；坦克位于 (3, 2) → `d = (5.89, 3.0)`，`|d| ≈ 6.61 ≥ 0.05` → `AimDirection ≈ (0.891, 0.454)`。光标位于 (3.01, 2.01) → `|d| ≈ 0.014 < ε` → 输出 `AimDirection_prev`（炮塔不抖动）。
 
-### F2 — Gamepad Stick Processing
+### F2 — 手柄摇杆处理 Gamepad Stick Processing
 
-The `stick_preclamp` formula (both sticks) is defined as:
+`stick_preclamp` 公式（两个摇杆通用）定义为：
 
-`s_c = (|s| > 1) ? s / |s| : s` — hardware can report |s| ≈ 1.1 on square-gate diagonals.
+`s_c = (|s| > 1) ? s / |s| : s` —— 硬件在方形档圈（square-gate）斜方向上可能上报 |s| ≈ 1.1。
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Raw stick | `s` | Vector2 | \|s\| ∈ [0, ~1.1] | Raw stick read |
-| Clamped stick | `s_c` | Vector2 | \|s_c\| ∈ [0, 1] | Pre-clamped stick |
-| Deadzone | `dz` | float | 0.15–0.25, default **0.20** | Shared radial deadzone (rejects worn-stick drift 0.1–0.18 on cheap pads; uncommanded drift is an unfair-death vector per Pillar 2) |
+| 原始摇杆 | `s` | Vector2 | \|s\| ∈ [0, ~1.1] | 原始摇杆读数 |
+| 钳制后摇杆 | `s_c` | Vector2 | \|s_c\| ∈ [0, 1] | 预钳制后的摇杆 |
+| Deadzone | `dz` | float | 0.15–0.25，默认 **0.20** | 共享径向 deadzone（滤掉廉价手柄 0.1–0.18 的磨损杆漂移；无指令漂移是不公平死亡的来源，支柱 2） |
 
-The `move_binary` formula (left stick, **binary per 2026-07-22 decision**) is defined as:
+`move_binary` 公式（左摇杆，**二值化，依据 2026-07-22 决定**）定义为：
 
 `Move = (|s_c| ≥ dz) ? s_c / |s_c| : (0, 0)`
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Clamped stick | `s_c` | Vector2 | [0,1] | Pre-clamped left stick |
-| Deadzone | `dz` | float | default 0.20 | As above |
-| Move output | `Move` | Vector2 | **\|Move\| ∈ {0, 1}** | Zero, or full-magnitude unit vector in the exact stick direction — never fractional |
+| 钳制后摇杆 | `s_c` | Vector2 | [0,1] | 预钳制后的左摇杆 |
+| Deadzone | `dz` | float | 默认 0.20 | 同上 |
+| Move 输出 | `Move` | Vector2 | **\|Move\| ∈ {0, 1}** | 零，或沿摇杆精确方向的满幅单位向量——绝不出现分数幅值 |
 
-**Output range:** \|Move\| ∈ {0, 1}; direction free-angle 360°, speed binary (validated-feel parity with keyboard; dodge determinism per Pillar 3).
-**Example:** stick (0.55, −0.35) → |s_c| ≈ 0.652 ≥ 0.20 → `Move ≈ (0.843, −0.537)`; worn-stick rest (0.08, 0.05) → |s_c| ≈ 0.094 < 0.20 → `Move = (0,0)`.
+**输出范围 Output range：** \|Move\| ∈ {0, 1}；方向自由角 360°，速度二值（与键盘保持已验证的手感一致；支柱 3 的闪避确定性）。
+**示例 Example：** 摇杆 (0.55, −0.35) → |s_c| ≈ 0.652 ≥ 0.20 → `Move ≈ (0.843, −0.537)`；磨损摇杆静止读数 (0.08, 0.05) → |s_c| ≈ 0.094 < 0.20 → `Move = (0,0)`。
 
-The `aim_gate` formula (right stick) is defined as:
+`aim_gate` 公式（右摇杆）定义为：
 
 `AimDirection = (|s_c| ≥ dz) ? s_c / |s_c| : AimDirection_prev`
-`AimMagnitude = (|s_c| ≥ dz) ? clamp01((|s_c| − dz) / (1 − dz)) : 0` *(reserved side-output)*
+`AimMagnitude = (|s_c| ≥ dz) ? clamp01((|s_c| − dz) / (1 − dz)) : 0` *（保留的副输出）*
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Clamped stick | `s_c` | Vector2 | [0,1] | Pre-clamped right stick |
-| Previous aim | `AimDirection_prev` | Vector2 (unit) | \|·\|=1 | Retain-last inside deadzone — turret holds aim on stick release |
-| Aim magnitude | `AimMagnitude` | float | [0, 1] | Continuous, no discontinuity at deadzone edge; **reserved — no MVP consumer, not part of the guaranteed contract** |
+| 钳制后摇杆 | `s_c` | Vector2 | [0,1] | 预钳制后的右摇杆 |
+| 上一帧瞄准 | `AimDirection_prev` | Vector2 (unit) | \|·\|=1 | deadzone 内 retain-last——摇杆回中时炮塔保持瞄准 |
+| 瞄准幅值 | `AimMagnitude` | float | [0, 1] | 连续，deadzone 边界无跳变；**保留——MVP 无消费方，不属于保证契约** |
 
-**Output range:** `AimDirection` always unit-length, never zero, updates only outside deadzone.
-**Example:** stick (0.55, −0.35) → `AimDirection ≈ (0.843, −0.537)`, `AimMagnitude ≈ 0.565`; stick released to rest → aim holds (0.843, −0.537).
+**输出范围 Output range：** `AimDirection` 始终单位长度、绝不为零，仅在 deadzone 外更新。
+**示例 Example：** 摇杆 (0.55, −0.35) → `AimDirection ≈ (0.843, −0.537)`，`AimMagnitude ≈ 0.565`；摇杆松开回中 → 瞄准保持 (0.843, −0.537)。
 
-### F3 — Keyboard-Split Strafe-Lock
+### F3 — 键盘分半平移锁定 Keyboard-Split Strafe-Lock
 
-The `strafe_lock` rule set is defined as (per frame, keyboard-split players only):
+`strafe_lock` 规则集定义为（每帧，仅键盘分半玩家）：
 
 ```
 on Fire.pressedEdge:  state = StrafeLocked; aimLocked = (|Move| > 0) ? Move : AimDirection_prev
@@ -177,164 +177,164 @@ per frame:            StrafeLocked → AimDirection = aimLocked
                       FollowMove   → AimDirection = (|Move| > 0) ? Move : AimDirection_prev
 ```
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Move verb | `Move` | Vector2 | \|·\| ∈ {0,1} | This frame's move from the player's keyboard half (chord-normalized) |
-| Lock state | `state` | enum | {FollowMove, StrafeLocked} | Turret aim sub-state |
-| Locked aim | `aimLocked` | Vector2 (unit) | \|·\|=1 | Direction captured on Fire press |
+| Move verb | `Move` | Vector2 | \|·\| ∈ {0,1} | 本帧来自该玩家半边键盘的移动（组合键已归一化） |
+| 锁定状态 | `state` | enum | {FollowMove, StrafeLocked} | 炮塔瞄准子状态 |
+| 锁定瞄准 | `aimLocked` | Vector2 (unit) | \|·\|=1 | 按下 Fire 瞬间捕获的方向 |
 
-**Output range:** unit-length, never zero; **quantized to 8 directions** (45° increments) in FollowMove; constant during StrafeLocked.
-**Example:** hold A+W → `Move ≈ (−0.707, 0.707)` → aim up-left; Fire pressed → lock (−0.707, 0.707); switch to S (retreat) → `Move = (0,−1)` but aim **stays** up-left — shooting up-left while backing down (kiting). Fire released → next frame aim = (0,−1).
+**输出范围 Output range：** 单位长度，绝不为零；FollowMove 下**量化为 8 个方向**（45° 步进）；StrafeLocked 期间恒定。
+**示例 Example：** 按住 A+W → `Move ≈ (−0.707, 0.707)` → 瞄准左上；按下 Fire → 锁定 (−0.707, 0.707)；切换到 S（后退）→ `Move = (0,−1)` 但瞄准**保持**左上——边后退边向左上射击（kiting）。松开 Fire → 下一帧瞄准 = (0,−1)。
 
-### Aim Snap (normative, all schemes)
+### 瞄准瞬转 Aim Snap（规范性，所有方案）
 
-`AimDirection` changes **instantaneously** on every scheme — no turn-rate, no slew. The validated prototype rotated instantly; during kiting, a finite slew fires the first retreat shots backward, which reads as input lag. If a visual turret rotation is ever wanted, its angular speed is **owned by Tank Locomotion (presentation), is cosmetic only, and projectiles fire along the logical `AimDirection`** — never along the visual barrel.
+`AimDirection` 在所有方案上都**瞬时**变化——无转速、无 slew。已验证的原型就是瞬时旋转；kiting 时若存在有限 slew，后退的头几发会朝反方向射出，读起来就像输入延迟。若将来想要视觉上的炮塔旋转，其角速度**归 Tank Locomotion 所有（表现层），仅为装饰，弹道沿逻辑 `AimDirection` 射出**——绝不沿视觉炮管方向。
 
-### Downstream Contract (normative — Tank Locomotion / Combat GDDs must honor)
+### 下游契约 Downstream Contract（规范性 —— Tank Locomotion / Combat GDD 必须遵守）
 
-| # | Guarantee | Consumer impact |
+| # | 保证 Guarantee | 对消费方的影响 Consumer impact |
 |---|---|---|
-| D1 | **\|Move\| ∈ {0, 1}** on all schemes, never fractional | `velocityTarget = Move × moveSpeed` directly; no analog-walk path. Analog move would be a contract change across both GDDs |
-| D2 | `AimDirection` unit-length, never zero, changes instantaneously | Combat may spawn a projectile along it the same frame aim changed; turret slew never gates firing |
-| D3 | Aim is free-angle on mouse/gamepad, **8-way-quantized** on keyboard-split | Combat/VFX must tolerate 45°–180° instantaneous aim hops |
-| D4 | Strafe-lock is internal to Co-op Input | Combat consumes `Fire` + `AimDirection`; never implement lock logic downstream |
-| D5 | `aimOrigin` (turret pivot) supplied per player per frame | Tank Locomotion owns the pivot definition; Co-op Input consumes it |
-| D6 | `AimMagnitude` is reserved, non-guaranteed | No MVP system may depend on it; excluded from the netcode serialization promise |
-| D7 | Input sampling runs **after** camera update each frame | The fit-camera's per-frame zoom changes screen→world mapping; sampling pre-camera-update = one-frame aim lag (perceptible mush). One line goes in both GDDs |
+| D1 | 所有方案 **\|Move\| ∈ {0, 1}**，绝无分数 | `velocityTarget = Move × moveSpeed` 直接成立；无模拟量行走路径。模拟量移动将是跨两份 GDD 的契约变更 |
+| D2 | `AimDirection` 单位长度、绝不为零、瞬时变化 | Combat 可在瞄准变化的同一帧沿其生成子弹；炮塔 slew 绝不卡开火 |
+| D3 | 鼠标/手柄为自由角瞄准，键盘分半为 **8 向量化** | Combat/VFX 必须容忍 45°–180° 的瞬时瞄准跳变 |
+| D4 | Strafe-lock 是 Co-op Input 的内部机制 | Combat 只消费 `Fire` + `AimDirection`；绝不在下游实现锁定逻辑 |
+| D5 | `aimOrigin`（炮塔转轴）按玩家按帧提供 | Tank Locomotion 拥有转轴定义；Co-op Input 消费它 |
+| D6 | `AimMagnitude` 为保留项、非保证 | MVP 任何系统不得依赖它；不计入 netcode 序列化承诺 |
+| D7 | 输入采样在每帧**相机更新之后**执行 | fit-camera 逐帧 zoom 改变屏幕→世界映射；在相机更新前采样 = 一帧瞄准延迟（可感知的发黏）。两份 GDD 各记一行 |
 
-## Edge Cases
+## 边界情况 Edge Cases
 
-- **If the mouse cursor sits exactly on the tank** (`|d| < ε`): output `AimDirection_prev`. The turret never spins or jitters when the cursor crosses the tank center.
-- **If Fire is pressed with no move keys held (keyboard-split)**: `aimLocked = AimDirection_prev` — a no-op lock; the turret keeps its current direction rather than snapping to zero. Firing from standstill is always safe.
-- **If all move keys are released during FollowMove (keyboard-split)**: `AimDirection` retains its last value, consistent with gamepad stick-release behavior — no scheme ever outputs a zero-length aim.
-- **If the WebGL cursor leaves the browser canvas**: the browser reports the last in-canvas position; aim holds at that edge direction. Accepted behavior — the alternative (freezing aim mid-flight) feels worse.
-- **If a gamepad disconnects mid-run**: the run pauses immediately, that slot enters `Suspended`, and a reconnect prompt appears. Reconnecting resumes; either player may quit to menu. Gamepad-only rule — keyboards raise no disconnect event.
-- **If a gamepad disconnects in menus/loadout**: its slot releases to `Unassigned` immediately; any in-progress loadout picks for that slot are discarded (Loadout system owns re-pick flow).
-- **If one physical device tries to claim both slots**: the second claim is ignored — one device drives exactly one slot. Contention for any slot is first-come-first-served.
-- **If a third device activates with both slots taken**: its input is ignored for gameplay (it may navigate menus only if a slot frees — no queue, no spectator input).
-- **If both players press Pause on the same frame**: the per-frame snapshot deduplicates edges — one pause toggle, never pause+instant-unpause. Same rule for any doubled edge verb.
-- **If the OS reports |stick| > 1 (square-gate diagonals)**: pre-clamp to unit length before deadzone processing (F2 `stick_preclamp`) — diagonal movement is never faster than cardinal.
-- **If window focus is lost (Alt-Tab, browser tab switch)**: all held verbs are released to neutral before the frame ends — no stuck-held `Fire`/`Revive` on refocus. Run Manager auto-pauses on focus loss (its GDD owns the pause rule; this system owns the input reset).
-- **If P2's physical hand drifts onto P1's keys in keyboard-split**: no system-level guard exists — this is a social/hardware reality of split keyboards, mitigated by choosing spatially separated clusters (WASD+Space/Shift vs Arrows+Enter/RightShift).
-- **If the keyboard ghosts simultaneous presses (cheap hardware)**: binding clusters avoid same-column chords known to ghost (validated in the 2P playtest); the game never *misreads* ghosted input as a different verb — ghosted keys simply don't register, which fails safe (no phantom movement).
-- **If OS mouse pointer speed/acceleration settings differ**: no effect — mouse aim is absolute cursor *position*, never delta. OS sensitivity is invisible to this system.
-- **If `Revive` is held while no partner is down**: reported faithfully as held; the no-op decision belongs to Health/Down & Revive, not this system. Input never second-guesses consumers.
-- **If a verb edge needs buffering (e.g., Shield pressed 100ms before cooldown ready)**: all verb edges carry frame timestamps so downstream systems may implement input-buffer windows. Buffer policy (length, which verbs) is owned by the consuming system's GDD — Co-op Input guarantees only that no edge is dropped.
+- **若鼠标光标正好压在坦克上**（`|d| < ε`）：输出 `AimDirection_prev`。光标越过坦克中心时炮塔不转不抖。
+- **若未按任何移动键时按下 Fire（keyboard-split）**：`aimLocked = AimDirection_prev`——一次空操作锁定；炮塔保持当前方向而不是骤变归零。站立开火永远安全。
+- **若 FollowMove 中松开所有移动键（keyboard-split）**：`AimDirection` 保留最后值，与手柄摇杆回中行为一致——任何方案都不会输出零长度瞄准。
+- **若 WebGL 光标移出浏览器画布**：浏览器上报画布内最后位置；瞄准保持在该边缘方向。已接受的行为——备选方案（瞄准中途冻结）手感更糟。
+- **若手柄局中断连**：本局立即暂停，该槽位进入 `Suspended`，并显示重连提示。重连即恢复；任一玩家可退回主菜单。仅手柄规则——键盘不产生断连事件。
+- **若手柄在菜单/loadout 中断连**：其槽位立即释放为 `Unassigned`；该槽位进行中的 loadout 选择被丢弃（重选流程归 Loadout 系统）。
+- **若同一物理设备试图认领两个槽位**：第二次认领被忽略——一个设备只驱动一个槽位。任何槽位的争用都先到先得。
+- **若两个槽位占满时第三个设备激活**：其输入对玩法无效（仅当有槽位空出时才可导航菜单——无排队、无观战输入）。
+- **若两名玩家在同一帧按下 Pause**：每帧快照会对边沿去重——只触发一次暂停切换，绝不出现暂停+瞬间解除。任何重复的边沿 verb 同规则。
+- **若 OS 上报 |stick| > 1（方形档圈斜方向）**：在 deadzone 处理之前预钳制到单位长度（F2 `stick_preclamp`）——斜向移动绝不快于正向。
+- **若窗口失去焦点（Alt-Tab、浏览器切标签）**：所有 held verb 在当帧结束前复位为中性——重新聚焦后不会有卡住的 `Fire`/`Revive`。Run Manager 在失焦时自动暂停（暂停规则归它的 GDD；输入复位归本系统）。
+- **若键盘分半中 P2 的手越界按到 P1 的键区**：不存在系统级防护——这是分半键盘的社交/硬件现实，通过选择空间上分离的键簇缓解（WASD+Space/Shift 对 方向键+Enter/RightShift）。
+- **若键盘对同时按下发生鬼键（ghosting，廉价硬件）**：绑定键簇避开已知会鬼键的同列组合（在 2P playtest 中验证）；游戏绝不会把鬼键*误读*成另一个 verb——鬼键只是不注册，属于安全失败（无幻影移动）。
+- **若 OS 鼠标指针速度/加速度设置不同**：无影响——鼠标瞄准用的是绝对光标*位置*，不是位移增量。OS 灵敏度对本系统不可见。
+- **若没有队友倒地时按住 `Revive`**：如实上报为 held；是否空操作由 Health/Down & Revive 决定，不归本系统。输入绝不替消费方做判断。
+- **若某个 verb 边沿需要缓冲（例如冷却就绪前 100ms 按下 Shield）**：所有 verb 边沿都携带帧时间戳，下游系统可实现 input-buffer 窗口。缓冲策略（时长、作用于哪些 verb）归消费方系统的 GDD——Co-op Input 只保证不丢任何边沿。
 
-## Dependencies
+## 依赖 Dependencies
 
-**Upstream (what this system needs):**
+**上游（本系统需要什么）Upstream (what this system needs)：**
 
-| Dependency | Hard/Soft | Interface | Notes |
+| 依赖 Dependency | 硬/软 Hard/Soft | 接口 Interface | 备注 Notes |
 |---|---|---|---|
-| — *(none structural — foundation system)* | — | — | Produces verbs from raw devices; needs no other gameplay system to function |
-| Tank Locomotion *(soft, mouse scheme only)* | Soft | `aimOrigin` provider — per-slot world position, polled per frame | F1 mouse aim only. Gamepad/split schemes work without it. Via interface; Co-op Input never reads Locomotion internals — no cycle |
-| Dynamic Fit Camera *(soft)* | Soft | Evaluation-order contract (D7): camera updates before input sampling each frame | Prevents one-frame aim lag from zoom-changed screen→world mapping |
+| — *（无结构性依赖——基础系统）* | — | — | 从原始设备产出 verb；不依赖任何其他玩法系统即可运作 |
+| Tank Locomotion *（软，仅鼠标方案）* | 软 Soft | `aimOrigin` 提供者——按槽位的世界坐标，每帧轮询 | 仅 F1 鼠标瞄准需要。手柄/分半方案无需它。经由接口；Co-op Input 绝不读取 Locomotion 内部——无循环 |
+| Dynamic Fit Camera *（软）* | 软 Soft | 求值顺序契约（D7）：每帧相机先于输入采样更新 | 防止 zoom 改变屏幕→世界映射造成一帧瞄准延迟 |
 
-**Downstream (what needs this system):**
+**下游（什么需要本系统）Downstream (what needs this system)：**
 
-| Dependent | Hard/Soft | Consumes | Delivery |
+| 依赖方 Dependent | 硬/软 Hard/Soft | 消费 Consumes | 投递 Delivery |
 |---|---|---|---|
-| Tank Locomotion | Hard | `Move`, `AimDirection` | Per-frame polled snapshot |
-| Combat & Projectiles | Hard | `Fire` held + edge | Poll + event |
-| Defensive Shield | Hard | `Shield` edge (+ frame timestamps for its buffer policy) | Event |
-| Health, Down & Revive | Hard | `Revive` held (per player) | Poll |
-| Run Manager | Hard | `Pause` edge; `PlayerJoined`/`PlayerLeft`/`DeviceDisconnected` events | Events |
-| Loadout & Unlocks | Hard | `Navigate`, `Confirm`, `Cancel` (loadout screen), `Join` claims | Events |
-| Menus & Lobby UX (VS) | Hard | `Navigate`, `Confirm`, `Cancel` | Events |
-| Online Co-op / Netcode (VS) | Hard | Complete per-player verb stream (the serialization seam, D1–D6 guaranteed shapes) | — |
+| Tank Locomotion | 硬 Hard | `Move`、`AimDirection` | 每帧轮询快照 |
+| Combat & Projectiles | 硬 Hard | `Fire` held + edge | 轮询 + 事件 |
+| Defensive Shield | 硬 Hard | `Shield` 边沿（+ 供其缓冲策略用的帧时间戳） | 事件 |
+| Health, Down & Revive | 硬 Hard | `Revive` held（按玩家） | 轮询 |
+| Run Manager | 硬 Hard | `Pause` 边沿；`PlayerJoined`/`PlayerLeft`/`DeviceDisconnected` 事件 | 事件 |
+| Loadout & Unlocks | 硬 Hard | `Navigate`、`Confirm`、`Cancel`（loadout 界面）、`Join` 认领 | 事件 |
+| Menus & Lobby UX (VS) | 硬 Hard | `Navigate`、`Confirm`、`Cancel` | 事件 |
+| Online Co-op / Netcode (VS) | 硬 Hard | 完整按玩家 verb 流（序列化接缝，D1–D6 保证形状） | — |
 
-**Bidirectional consistency:** verified against `design/gdd/systems-index.md` — Tank Locomotion, Combat, Shield, Health, and Netcode rows correctly list Co-op Input. **Two index rows amended (2026-07-22)**: Run Manager and Menus & Lobby UX now list Co-op Input as a dependency.
+**双向一致性 Bidirectional consistency：** 已对照 `design/gdd/systems-index.md` 验证——Tank Locomotion、Combat、Shield、Health、Netcode 各行均正确列出 Co-op Input。**两行索引已修订（2026-07-22）**：Run Manager 与 Menus & Lobby UX 现已将 Co-op Input 列为依赖。
 
-## Tuning Knobs
+## 调优旋钮 Tuning Knobs
 
-| Knob | Default | Safe Range | Too High | Too Low | Interacts With |
+| 旋钮 Knob | 默认值 Default | 安全范围 Safe Range | 过高 Too High | 过低 Too Low | 交互 Interacts With |
 |---|---|---|---|---|---|
-| `dz` — gamepad deadzone | **0.20** | 0.15–0.25 | Eats intentional light input; stick feels sluggish/vague at small deflections | Worn-stick drift leaks through → uncommanded aim/move (unfair-death vector, Pillar 2) | Shared by both sticks; no other knob |
-| `ε` — mouse aim dead radius | **0.05** world u | 0.03–0.1 | Precise close-range aim feels sticky (aim "catches" near the tank) | Turret jitter when cursor crosses tank center | Scales with camera zoom perceptually — re-validate if fit-camera zoom range changes |
-| Keyboard-split bindings (P1: WASD/Space/LShift/E · P2: Arrows/Enter/RShift/`/`) | as tabled in Section C | any laptop-safe, OS-unreserved keys | — | — | Must stay spatially separated across the keyboard (ghosting + hand drift); validated in 2P playtest |
+| `dz`——手柄 deadzone | **0.20** | 0.15–0.25 | 吞掉有意的轻推输入；小幅度偏转时摇杆发肉发糊 | 磨损漂移漏入 → 无指令瞄准/移动（不公平死亡来源，支柱 2） | 两个摇杆共享；不与其他旋钮交互 |
+| `ε`——鼠标瞄准死区半径 | **0.05** world u | 0.03–0.1 | 近距离精确瞄准发黏（瞄准在坦克附近"被吸住"） | 光标越过坦克中心时炮塔抖动 | 感知上随相机 zoom 缩放——fit-camera zoom 范围变化时需重新验证 |
+| 键盘分半绑定（P1：WASD/Space/LShift/E · P2：方向键/Enter/RShift/`/`） | 如核心规则一节的默认绑定表所列 | 任意笔记本安全、OS 未保留的按键 | — | — | 必须在键盘上保持空间分离（鬼键 + 手部越界）；在 2P playtest 中验证 |
 
-**Cross-system knob references:** none — no dependency GDDs exist yet. `moveSpeed`/`accel` (prototype-validated 9 / 60) are *consumed* by Tank Locomotion and will be owned by its GDD, not duplicated here. Input buffering windows are owned by consuming systems (Shield, etc.), per the Edge Cases timestamp guarantee.
+**跨系统旋钮引用 Cross-system knob references：** 无——尚无可依赖的 GDD。`moveSpeed`/`accel`（原型验证值 9 / 60）由 Tank Locomotion *消费*，将归其 GDD 所有，不在此重复。输入缓冲窗口归各消费系统（Shield 等）所有，依据边界情况中的时间戳保证。
 
-## Visual/Audio Requirements
+## 视觉/音频需求 Visual/Audio Requirements
 
-This system owns no visual or music surface. One haptics contract:
+本系统不拥有任何视觉或音乐表面。仅一项触觉契约：
 
-- **Per-slot gamepad rumble channel**: haptic output is addressed per player slot — an event near P1 must never rumble P2's pad. Rumble *triggers and envelopes* are specified by the Juice / Game-Feel GDD; Co-op Input guarantees only that the device layer can route haptics to the correct slot's device (and nowhere else) on Dual-Pad and Mixed configs. Haptics on/off + intensity is a settings concern for the VS menus tier.
+- **按槽位的手柄震动通道 Per-slot gamepad rumble channel**：触觉输出按玩家槽位寻址——P1 附近的事件绝不能震 P2 的手柄。震动的*触发与包络*由 Juice / Game-Feel GDD 规定；Co-op Input 只保证设备层能把触觉反馈路由到正确槽位的设备（且不会路由到别处），适用于 Dual-Pad 与 Mixed 配置。触觉开关 + 强度是 VS 菜单层的设置项。
 
-## UI Requirements
+## UI 需求 UI Requirements
 
-Co-op Input owns no rendering — HUD/Menus draw these surfaces — but it **owns the state and events** behind four required prompts, and the HUD GDD must include them:
+Co-op Input 不拥有任何渲染——HUD/Menus 负责绘制这些表面——但它**拥有状态与事件**，支撑以下必备提示，HUD GDD 必须包含它们：
 
-| Surface | Trigger (owned here) | Content |
+| 表面 Surface | 触发（归本系统）Trigger (owned here) | 内容 Content |
 |---|---|---|
-| **Join prompt** | Join-enabled state + free slot exists | "Press any button to join" with per-device-type icon (gamepad/keyboard) |
-| **Slot-device indicator** | Slot assigned (`AssignedIdle`/`Active`) | Subtle persistent P1/P2 icons showing which device drives each slot (loadout screen) |
-| **"P2 joined" confirmation** | `PlayerJoined` event | Brief flash + slot indicator update |
-| **Reconnect prompt** | `DeviceDisconnected` (mid-run → `Suspended`) | Centered "P2 controller disconnected — reconnect to continue · [Confirm] quit to menu" |
-| **Per-scheme control hints** | Slot's claimed scheme | Loadout screen verb hints (Fire/Shield/Revive) rendered per scheme — pad glyphs vs key caps |
+| **Join 提示** | join 开放状态 + 存在空槽位 | "按任意键加入"，带设备类型图标（手柄/键盘） |
+| **槽位-设备指示器** | 槽位已分配（`AssignedIdle`/`Active`） | 低调的常驻 P1/P2 图标，显示哪个设备驱动哪个槽位（loadout 界面） |
+| **"P2 joined" 确认** | `PlayerJoined` 事件 | 短暂闪烁 + 槽位指示器更新 |
+| **重连提示** | `DeviceDisconnected`（局中 → `Suspended`） | 居中提示「P2 手柄已断连——重新连接以继续 · [Confirm] 退回主菜单」 |
+| **分方案操作提示** | 槽位已认领的方案 | loadout 界面的 verb 提示（Fire/Shield/Revive）按方案渲染——手柄 glyph 或键帽 |
 
-## Acceptance Criteria
+## 验收标准 Acceptance Criteria
 
-*Evidence classification (per testing standards): this is a **Logic**-type system — automated unit/integration tests are the BLOCKING gate. Criterion 10 (bindings) is Config/Data → smoke check. "Debug overlay" = a dev-only AimDirection/Move readout required by several criteria.*
+*证据分类（依据测试标准）：本系统属于 **Logic** 类——自动化单元/集成测试是 BLOCKING 门禁。第 10 条（绑定）属于 Config/Data → smoke check。"Debug overlay" = 多条标准所需的仅供开发使用的 AimDirection/Move 读数。*
 
-**Aim — mouse (F1):**
-1. **GIVEN** KBM scheme, ε=0.05, **WHEN** the cursor rests >ε world units from the tank, **THEN** the debug overlay's `AimDirection` equals `normalize(cursorWorld − tankPos)` within ±0.01 per component.
-2. **GIVEN** the cursor within ~3 px of tank center (1080p, default zoom), **WHEN** frames advance with the mouse still, **THEN** `AimDirection` is identical frame-over-frame — no jitter or spin.
+**瞄准——鼠标 Aim — mouse (F1)：**
+1. **GIVEN** KBM 方案，ε=0.05，**WHEN** 光标静止在距坦克 >ε world units 处，**THEN** debug overlay 的 `AimDirection` 与 `normalize(cursorWorld − tankPos)` 相等，逐分量误差 ±0.01。
+2. **GIVEN** 光标位于坦克中心约 3 px 内（1080p，默认 zoom），**WHEN** 鼠标保持不动逐帧推进，**THEN** `AimDirection` 逐帧完全一致——无抖动、无自转。
 
-**Aim — gamepad (F2.2):**
-3. **GIVEN** gamepad, dz=0.20, **WHEN** the right stick deflects past dz then releases to rest, **THEN** `AimDirection` holds the last non-zero direction indefinitely. *(Also covers keyboard-split standstill retain-last.)*
+**瞄准——手柄 Aim — gamepad (F2.2)：**
+3. **GIVEN** 手柄，dz=0.20，**WHEN** 右摇杆推过 dz 后松开回中，**THEN** `AimDirection` 无限期保持最后非零方向。*（同时覆盖键盘分半静止 retain-last。）*
 
-**Move processing (F2):**
-4. **[Automated property]** **GIVEN** any scheme, **WHEN** 1000 frames of arbitrary simulated input are sampled, **THEN** |Move| ∈ {0, 1±1e-6} every frame — never fractional (keyboard chords, normalized diagonals, and stick included).
-5. **[Automated]** **GIVEN** a simulated stick report of |s|=1.1 (square-gate diagonal, injected via debug override), **WHEN** sampled, **THEN** |Move| ≤ 1+1e-6.
+**移动处理 Move processing (F2)：**
+4. **[Automated property]** **GIVEN** 任意方案，**WHEN** 采样 1000 帧任意模拟输入，**THEN** 每帧 |Move| ∈ {0, 1±1e-6}——绝无分数（含键盘组合键、归一化斜向与摇杆）。
+5. **[Automated]** **GIVEN** 模拟摇杆上报 |s|=1.1（方形档圈斜向，经 debug override 注入），**WHEN** 采样，**THEN** |Move| ≤ 1+1e-6。
 
-**Keyboard-split aim (F3, D3):**
-6. **GIVEN** keyboard-split P1 holding W+D, **WHEN** frames advance, **THEN** `AimDirection` = (0.707, 0.707)±0.01 — and across all 8 chords, aim is always one of the 8 quantized 45° directions.
-7. **GIVEN** keyboard-split, moving up-left with Fire held, **WHEN** movement switches to down, **THEN** `AimDirection` stays up-left every frame until Fire releases; on release, the next frame's `AimDirection` = current move direction.
-8. **GIVEN** keyboard-split from standstill, **WHEN** Fire is pressed, **THEN** `AimDirection` keeps its previous value — no zero-snap.
+**键盘分半瞄准 Keyboard-split aim (F3, D3)：**
+6. **GIVEN** keyboard-split P1 按住 W+D，**WHEN** 逐帧推进，**THEN** `AimDirection` = (0.707, 0.707)±0.01——且全部 8 种组合键下，瞄准始终是 8 个量化 45° 方向之一。
+7. **GIVEN** keyboard-split，按住 Fire 向左上移动，**WHEN** 移动切换为向下，**THEN** `AimDirection` 在 Fire 松开前每帧保持左上；松开后下一帧的 `AimDirection` = 当前移动方向。
+8. **GIVEN** keyboard-split 静止状态，**WHEN** 按下 Fire，**THEN** `AimDirection` 保持先前值——无骤变归零。
 
-**Aim snap (all schemes):**
-9. **[Automated, frame-stepped capture]** **GIVEN** any scheme, **WHEN** the aim target changes by ≥45°, **THEN** frame-stepped capture shows zero intermediate values between old and new direction.
+**瞄准瞬转（所有方案）Aim snap (all schemes)：**
+9. **[Automated, frame-stepped capture]** **GIVEN** 任意方案，**WHEN** 瞄准目标变化 ≥45°，**THEN** 逐帧捕获显示新旧方向之间零中间值。
 
-**Bindings (Config/Data smoke check):**
-10. **GIVEN** each scheme's default table (KBM: WASD/mouse/LMB/RMB/E/Esc · Gamepad: LStick/RStick/RT/LT/A/Start · KB-left: WASD/Space/LShift/E/Esc · KB-right: Arrows/Enter/RShift/`/`/Esc), **WHEN** each binding is exercised, **THEN** the bound verb — and no other — fires. *(A swapped Shield/Revive binding fails this check.)*
+**绑定（Config/Data smoke check）Bindings：**
+10. **GIVEN** 各方案默认表（KBM：WASD/mouse/LMB/RMB/E/Esc · Gamepad：LStick/RStick/RT/LT/A/Start · KB-left：WASD/Space/LShift/E/Esc · KB-right：方向键/Enter/RShift/`/`/Esc），**WHEN** 逐一触发每个绑定，**THEN** 被绑定的 verb——且只有它——触发。*（Shield/Revive 绑反将无法通过此检查。）*
 
-**Slots & join:**
-11. **GIVEN** fresh launch at menu, **WHEN** two distinct devices activate in sequence, **THEN** the first drives P1, the second claims P2, and the "P2 joined" confirmation + slot indicator visibly update.
-12. **GIVEN** an active run, **WHEN** an unassigned device presses any button, **THEN** no slot is claimed and no gameplay verb changes.
-13. **GIVEN** P2 assigned at loadout, **WHEN** P2 holds Cancel to unjoin, **THEN** the slot indicator clears, the join prompt re-appears, and the device can re-claim.
-14. **GIVEN** P1 at loadout, **WHEN** P1's device triggers Cancel-unjoin, **THEN** no state change occurs — P1 cannot unjoin.
-15. **GIVEN** both slots taken with a third device ignored, **WHEN** P2 unjoins, **THEN** the previously ignored device may claim the freed slot.
+**槽位与加入 Slots & join：**
+11. **GIVEN** 全新启动位于菜单，**WHEN** 两个不同设备先后激活，**THEN** 第一个驱动 P1，第二个认领 P2，且 "P2 joined" 确认 + 槽位指示器可见更新。
+12. **GIVEN** 一局进行中，**WHEN** 未分配设备按下任意键，**THEN** 无槽位被认领且无任何玩法 verb 变化。
+13. **GIVEN** P2 已在 loadout 分配，**WHEN** P2 按住 Cancel 退出加入，**THEN** 槽位指示器清空、join 提示重新出现、该设备可重新认领。
+14. **GIVEN** P1 位于 loadout，**WHEN** P1 设备触发 Cancel-unjoin，**THEN** 无任何状态变化——P1 不能 unjoin。
+15. **GIVEN** 两槽占满且第三设备被忽略，**WHEN** P2 退出加入，**THEN** 先前被忽略的设备可认领空出的槽位。
 
-**Contention:**
-16. **GIVEN** both slots taken, **WHEN** a third device activates, **THEN** it produces zero verb changes on either slot.
-17. **GIVEN** P1's pad bound, **WHEN** P1 mashes buttons during the join window, **THEN** P1's device cannot also claim P2 and P1's verbs are unaffected.
+**争用 Contention：**
+16. **GIVEN** 两槽占满，**WHEN** 第三设备激活，**THEN** 两个槽位上均产生零 verb 变化。
+17. **GIVEN** P1 手柄已绑定，**WHEN** P1 在 join 窗口期乱按，**THEN** P1 设备不能同时认领 P2 且 P1 的 verb 不受影响。
 
-**Disconnects:**
-18. **GIVEN** an active dual-pad run, **WHEN** P2's pad disconnects, **THEN** the run pauses and the reconnect prompt appears immediately; **[Automated]** pause lands within 1 frame of the event; **WHEN** the pad reconnects, **THEN** resume succeeds and P2's verbs flow again.
-19. **GIVEN** P2's pad claimed at loadout, **WHEN** it disconnects, **THEN** the slot releases to `Unassigned` immediately, the indicator clears, and P2's in-progress picks are discarded.
+**断连 Disconnects：**
+18. **GIVEN** 进行中的双手柄对局，**WHEN** P2 手柄断连，**THEN** 本局暂停且重连提示立即出现；**[Automated]** 暂停在事件后 1 帧内落地；**WHEN** 手柄重连，**THEN** 恢复成功且 P2 的 verb 重新流动。
+19. **GIVEN** P2 手柄已在 loadout 认领，**WHEN** 其断连，**THEN** 槽位立即释放为 `Unassigned`、指示器清空、P2 进行中的选择被丢弃。
 
-**Events & edges:**
-20. **[Automated, injected edges]** **GIVEN** both players, **WHEN** Pause is pressed on the same frame, **THEN** exactly one pause toggle occurs.
-21. **[Automated]** **GIVEN** an edge verb (Shield), **WHEN** press+release occur within a single frame, **THEN** the edge is still delivered with its frame timestamp — no dropped edges.
-22. **GIVEN** Fire/Move/Revive held, **WHEN** window focus is lost, **THEN** all held verbs read neutral; on refocus, no stuck-held state persists.
+**事件与边沿 Events & edges：**
+20. **[Automated, injected edges]** **GIVEN** 两名玩家，**WHEN** 同一帧按下 Pause，**THEN** 恰好发生一次暂停切换。
+21. **[Automated]** **GIVEN** 一个边沿 verb（Shield），**WHEN** 按下+松开发生在同一帧内，**THEN** 该边沿仍随其帧时间戳投递——不丢边沿。
+22. **GIVEN** Fire/Move/Revive 处于 held，**WHEN** 窗口失焦，**THEN** 所有 held verb 读数为中性；重新聚焦后无卡住的 held 状态。
 
-**Cross-system contracts (D1–D7):**
-23. **[Automated property]** **GIVEN** any scheme, **WHEN** 1000 frames of arbitrary input are sampled, **THEN** `AimDirection` is unit-length (1±1e-6) and never (0,0).
-24. **[Automated integration]** **GIVEN** Tank Locomotion and Combat polling the same verb in one frame, **THEN** both observe identical values.
-25. **[Automated]** **GIVEN** the fit-camera zoom changed this frame, **WHEN** mouse aim is sampled, **THEN** it uses the new screen→world mapping — no one-frame aim lag.
-26. **[Automated]** **GIVEN** the tank is moving, **WHEN** mouse aim is sampled, **THEN** `aimOrigin` equals the tank's current-frame position.
+**跨系统契约（D1–D7）Cross-system contracts：**
+23. **[Automated property]** **GIVEN** 任意方案，**WHEN** 采样 1000 帧任意输入，**THEN** `AimDirection` 为单位长度（1±1e-6）且绝不为 (0,0)。
+24. **[Automated integration]** **GIVEN** Tank Locomotion 与 Combat 在同一帧轮询同一 verb，**THEN** 两者观测到完全相同的值。
+25. **[Automated]** **GIVEN** fit-camera 本帧 zoom 已变化，**WHEN** 采样鼠标瞄准，**THEN** 其使用新的屏幕→世界映射——无一帧瞄准延迟。
+26. **[Automated]** **GIVEN** 坦克正在移动，**WHEN** 采样鼠标瞄准，**THEN** `aimOrigin` 等于坦克当前帧位置。
 
-**Performance:**
-27. **[Automated]** **GIVEN** min-spec PC and WebGL development builds, **WHEN** both players provide maximal simultaneous input over 600 frames, **THEN** mean input-processing ≤ 0.1 ms/frame (p95 ≤ 0.2 ms) via profiler markers.
+**性能 Performance：**
+27. **[Automated]** **GIVEN** 低配 PC 与 WebGL 开发构建，**WHEN** 两名玩家在 600 帧内提供最大量同时输入，**THEN** 平均输入处理耗时 ≤ 0.1 ms/帧（p95 ≤ 0.2 ms），以 profiler marker 计量。
 
-## Open Questions
+## 开放问题 Open Questions
 
-| Question | Owner | Target |
+| 问题 Question | 负责人 Owner | 目标 Target |
 |---|---|---|
-| Keyboard-split default bindings — validate cluster comfort + ghosting on real hardware | 2P co-op playtest (deferred validation milestone) | Before Vertical Slice |
-| WebGL gamepad reality-check — browser/gamepad reliability matrix; does "gamepad primary" hold on Web? | WebGL build spike | Vertical Slice |
-| MVP rumble scope — none, or light (hit/shield)? | Juice / Game-Feel GDD (#13 in design order) | At Juice GDD authoring |
-| Rebinding scope when menus arrive — full per-verb remap vs preset layouts | Menus & Lobby UX GDD (VS tier) | Vertical Slice design |
-| Controller glyph strategy — Xbox vs PlayStation vs Switch prompt art | HUD / Menus GDDs | Vertical Slice |
+| 键盘分半默认绑定——在真机上验证键簇舒适度与鬼键 | 2P co-op playtest（已推迟的验证里程碑） | Vertical Slice 之前 |
+| WebGL 手柄现实核查——浏览器/手柄可靠性矩阵；"手柄为主"在 Web 端是否成立？ | WebGL build spike | Vertical Slice |
+| MVP 震动范围——无，还是轻度（命中/护盾）？ | Juice / Game-Feel GDD（设计顺序第 13） | Juice GDD 撰写时 |
+| 菜单到来后的 rebinding 范围——逐 verb 全量重映射还是预设布局 | Menus & Lobby UX GDD（VS 层） | Vertical Slice 设计期 |
+| 手柄 glyph 策略——Xbox vs PlayStation vs Switch 提示图 | HUD / Menus GDD | Vertical Slice |

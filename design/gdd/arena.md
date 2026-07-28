@@ -1,245 +1,245 @@
-# Arena
+# 竞技场 Arena
 
-> **Status**: Designed (pending review — run `/design-review design/gdd/arena.md` in a fresh session)
-> **Author**: cupen + Claude (design-system skill)
-> **Last Updated**: 2026-07-22
-> **Implements Pillar**: Pillar 2 (公平可学 / Fair, learnable telegraphs — the arena edge is combat-relevant and must be readable); stage for Pillar 1 (合作即核心 — two tanks, one screen)
+> **状态 Status**：已设计 Designed（待评审 —— 在新会话中运行 `/design-review design/gdd/arena.md`）
+> **作者 Author**：cupen + Claude (design-system skill)
+> **最近更新 Last Updated**：2026-07-22
+> **承载支柱 Implements Pillar**：支柱 2（公平可学 / Fair, learnable telegraphs——竞技场边缘与战斗相关，必须可读）；支柱 1 的舞台（合作即核心——两辆坦克，一个屏幕）
 
-## Overview
+## 概述 Overview
 
-The Arena is the game's single bounded stage: a square play space of half-extent **16 world units** (32×32) that owns the spatial contract every other system enforces against. It has four responsibilities: **bounds** — the playable limits that player tanks and the boss cannot exit (position clamps flush with the wall; no bounce, no damage); **spawn points** — the fixed locations where players and the boss enter at run start and on every retry; **despawn margin** — the region just past the walls (+4 units) where projectiles die, so boss patterns end at the arena's edge rather than on a timer; and **spatial anchors** — the reference points (center, walls, corners) that the fit-camera frames against and boss attack patterns are authored against.
+竞技场是游戏唯一的有界舞台：一个半边长 **16 world units**（32×32）的正方形游戏空间，拥有其他所有系统都要据以执行的空间契约。它承担四项职责：**边界 bounds**——玩家坦克与 boss 都不能越出的可玩极限（位置 clamp 与墙面齐平；无反弹、无伤害）；**出生点 spawn points**——玩家与 boss 在开局及每次重试时进入的固定位置；**despawn 边距**——墙外（+4 单位）的弹体消亡区，使 boss 弹幕 pattern 终结于场地边缘而非计时器；以及**空间锚点 spatial anchors**——fit-camera 取景与 boss 攻击 pattern 编写所依据的参照点（中心、四墙、四角）。
 
-Players interact with the Arena passively but constantly: it is why "don't get cornered" is a core-loop skill, and its prototype-validated size (grown from 9→16 when 9 felt cramped) is what makes dodging tense-but-fair. Without it the core loop collapses — infinite space makes every boss pattern trivially out-runnable, killing Pillar 3's mastery — and the camera, spawns, and bullet lifetimes would each invent their own private geometry. The Arena is the single source of spatial truth for the whole game.
+玩家与竞技场的交互是被动的，但持续不断：它是"别被逼进角落"成为核心循环技巧的原因，其经原型验证的尺寸（从 9→16 扩大，因为 9 感觉局促）正是闪避紧张而公平的来源。没有它，核心循环就会崩塌——无限空间让一切 boss pattern 都能被轻易跑脱，支柱 3 的精通随之死亡——而相机、出生点、弹体寿命将各自发明私有几何。竞技场是整个游戏唯一的空间事实来源。
 
-## Player Fantasy
+## 玩家幻想 Player Fantasy
 
-**"One room, nowhere to hide — and you know every inch of it."** The player never thinks about the Arena as a system; they feel it as *pressure and permission*. Permission: 32 units of validated dodging room — enough that a well-read telegraph always has an escape line, so every death is owned. Pressure: the boss's patterns herd, and the player who stops watching their *position* feels the wall loom — not as a surprise, but as a debt they ran up themselves, dodge by dodge. That is Pillar 2 applied to space: the wall is always where you last saw it, readable at a glance, and getting cornered is a fair loss, never a cheap one. Over a session the room stops being a box and becomes a *known* space — players develop home positions, escape lanes, and corner-avoidance habits without being told. The Arena's fantasy is the quiet confidence of fighting in a room you have memorized, against a boss who is trying to take that room away from you.
+**"一个房间，无处可藏——而你对它了如指掌。"** 玩家从不把竞技场当作一个系统来思考；他们感受到的是*压迫与许可*。许可：32 单位经验证的闪避空间——读懂的 telegraph 总有一条逃生路线，因此每次阵亡都由自己认领。压迫：boss 的 pattern 会驱赶人，不再盯着自己*位置*的玩家会感到墙在逼近——不是意外，而是自己一次闪避一次闪避欠下的债。这就是支柱 2 应用于空间：墙永远在你最后看到它的地方，一瞥可读；被逼入角落是公平的失败，绝不是阴险的偷袭。随着游玩 session 的推进，房间不再是个盒子，而成为*已知*空间——玩家会在无人告知的情况下自发形成惯用站位、逃生通道和避角习惯。竞技场的幻想，是在一个你已背下的房间里战斗的笃定自信——而 boss 正试图把这个房间从你身边夺走。
 
-## Detailed Design
+## 详细设计 Detailed Design
 
-### Core Rules
+### 核心规则 Core Rules
 
-1. **Geometry.** A square centered at world origin (0, 0), half-extent **H = 16** world units (playable region: x, y ∈ [−16, +16]). Flat open floor — **no obstacles, no hazards, no cover**: the boss is the level (concept content volume: "1 arena"; anti-pillar: no level design).
-2. **Bounds enforcement (edge-flush, per 2026-07-22 decision).** Player tanks and the boss cannot exit the playable region. Each frame, every bounded entity's center is clamped to ±(H − r) on both axes, where r is the entity's body radius (owned by Tank Locomotion / Boss AI; provisional player default r = 0.5 until Tank Locomotion confirms). Contact reads as *touching* the wall: **no bounce, no damage, no slowdown** — movement stops only along the blocked axis; the tangential component is unaffected, so **sliding along walls works** and feels clean.
-3. **Spawn points (per 2026-07-22 decision).** P1 **(−4, −12)** · P2 **(+4, −12)** · Boss **(0, +8)**. All entities are placed simultaneously at run start and on every retry (Run Manager triggers placement). Players spawn 8 units apart (≥ 2 tank widths — no overlap); the boss spawns 20 units from each player — the opening reaction window before its first telegraph.
-4. **Projectile despawn (per 2026-07-22 decision).** Any projectile (player or boss) despawns when **|x| > H + M or |y| > H + M**, M = 4 (strictly greater than ±20). Boss patterns end by leaving the room, never by timer — the validated spiral-expansion behavior depends on this.
-5. **Spatial anchors.** Named reference points for pattern authoring, camera, and HUD: `Center` (0,0) · wall midpoints `N` (0,+16), `S` (0,−16), `E` (+16,0), `W` (−16,0) · corners `NE` (+16,+16), `NW`, `SE`, `SW` · HUD boss-bar anchor (0, **+16.6**) (prototype-validated placement, north wall).
-6. **Corner pressure is intended.** Corners are the highest-pressure zones by geometry (two blocked axes). Boss patterns may herd players toward corners; escape is the players' positioning responsibility ("don't get cornered" — core loop language). Not a bug — the skill.
+1. **几何 Geometry.** 以世界原点 (0, 0) 为中心的正方形，半边长 **H = 16** world units（可玩区域：x, y ∈ [−16, +16]）。平坦开阔地面——**无障碍物、无危险区、无掩体**：boss 即关卡（概念内容量："1 arena"；反支柱：不做关卡设计）。
+2. **边界执行（贴边 edge-flush，依据 2026-07-22 决定）.** 玩家坦克与 boss 不能离开可玩区域。每帧，每个受限实体的中心在两轴上被 clamp 到 ±(H − r)，其中 r 为实体碰撞半径（归 Tank Locomotion / Boss AI 所有；玩家临时默认 r = 0.5，待 Tank Locomotion 确认）。接触读起来像*贴着*墙：**无反弹、无伤害、无减速**——移动仅在被阻挡轴上停止；切向分量不受影响，因此**沿墙滑动可行**且手感干净。
+3. **出生点 Spawn points（依据 2026-07-22 决定）.** P1 **(−4, −12)** · P2 **(+4, −12)** · Boss **(0, +8)**。所有实体在开局及每次重试时同时放置（Run Manager 触发放置）。玩家出生点相距 8 单位（≥ 2 个坦克宽度——不重叠）；boss 距每名玩家 20 单位——即其第一个 telegraph 之前的开局反应窗口。
+4. **弹体 despawn（依据 2026-07-22 决定）.** 任何弹体（玩家或 boss）在 **|x| > H + M 或 |y| > H + M** 时 despawn，M = 4（严格大于 ±20）。Boss pattern 以飞出房间告终，绝不以计时器告终——已验证的螺旋扩散行为依赖于此。
+5. **空间锚点 Spatial anchors.** 供 pattern 编写、相机与 HUD 使用的命名参照点：`Center` (0,0) · 墙中点 `N` (0,+16)、`S` (0,−16)、`E` (+16,0)、`W` (−16,0) · 角落 `NE` (+16,+16)、`NW`、`SE`、`SW` · HUD boss 条锚点 (0, **+16.6**)（原型验证位置，北墙）。
+6. **角落压力是设计意图 Corner pressure is intended.** 角落是几何上压力最高的区域（两个被阻挡轴）。Boss pattern 可以把玩家往角落驱赶；逃脱是玩家的站位责任（"别被逼进角落"——核心循环用语）。不是 bug——是技巧。
 
-### States and Transitions
+### 状态与转换 States and Transitions
 
-The Arena is **stateless within a run** — static geometry, no behavior states. Lifecycle (owned by Run Manager):
+竞技场在一局之内**无状态**——静态几何，无行为状态。生命周期（归 Run Manager 所有）：
 
-| State | Meaning | Entered by | Exited by |
+| 状态 State | 含义 Meaning | 进入方式 Entered by | 退出方式 Exited by |
 |---|---|---|---|
-| `Unloaded` | Not in memory | App launch, run teardown | Run setup → `Active` |
-| `Active` | Geometry + anchors queryable; entities clamped | Run setup | Run teardown → `Unloaded` |
+| `Unloaded` | 不在内存中 | 应用启动、一局拆除 | 一局设置 → `Active` |
+| `Active` | 几何 + 锚点可查询；实体被 clamp | 一局设置 | 一局拆除 → `Unloaded` |
 
-Retry does **not** reload the Arena — only entity positions reset to spawn points. Arena data is immutable between runs in MVP (one arena).
+重试**不会**重新加载竞技场——只有实体位置重置到出生点。MVP 中竞技场数据在局与局之间不可变（只有一个竞技场）。
 
-### Interactions with Other Systems
+### 与其他系统的交互 Interactions with Other Systems
 
-**Upstream:** none (foundation system).
+**上游 Upstream：** 无（基础系统）。
 
-**Downstream contract:**
+**下游契约 Downstream contract：**
 
-| Consumer | Receives | Delivery | Timing |
+| 消费方 Consumer | 接收 Receives | 投递方式 Delivery | 时机 Timing |
 |---|---|---|---|
-| Tank Locomotion | Bounds clamp: `ClampToBounds(pos, radius) → clampedPos` (or equivalent bounds data) | Per entity per frame | Post-movement, pre-render |
-| Boss AI | Spawn anchor (0, +8); clamp; named anchors for pattern authoring | Data + same clamp | Per frame / pattern authoring |
-| Combat & Projectiles | Despawn test: `OutsideDespawn(pos) → bool` (threshold ±(H+M)) | Per projectile per frame | Per frame |
-| Dynamic Fit Camera | Half-extent H (camera owns the math that keeps its frame inside the walls; Arena supplies H) | Data read | Per frame |
-| Run Manager | Spawn points (P1/P2/Boss); entity placement at run start/retry | Data + placement call | Run transitions |
-| HUD | Boss-bar anchor (0, +16.6) | Data read | Once per run setup |
+| Tank Locomotion | 边界 clamp：`ClampToBounds(pos, radius) → clampedPos`（或等价的边界数据） | 每实体每帧 | 移动后、渲染前 |
+| Boss AI | 出生锚点 (0, +8)；clamp；供 pattern 编写的命名锚点 | 数据 + 同一 clamp | 每帧 / pattern 编写 |
+| Combat & Projectiles | Despawn 测试：`OutsideDespawn(pos) → bool`（阈值 ±(H+M)） | 每弹体每帧 | 每帧 |
+| Dynamic Fit Camera | 半边长 H（相机拥有保持取景在墙内的数学；Arena 提供 H） | 数据读取 | 每帧 |
+| Run Manager | 出生点（P1/P2/Boss）；开局/重试时的实体放置 | 数据 + 放置调用 | 局的转换 |
+| HUD | Boss 条锚点 (0, +16.6) | 数据读取 | 每次开局设置一次 |
 
-Contract guarantees: (1) geometry is immutable during a run; (2) the clamp is idempotent and deterministic — same input, same output, no history; (3) all coordinates are world-space and origin-centered — no per-scene offsets.
+契约保证：(1) 几何在一局内不可变；(2) clamp 幂等且确定——相同输入，相同输出，无历史；(3) 所有坐标为世界空间、原点居中——无逐场景偏移。
 
-## Formulas
+## 公式 Formulas
 
 ### F1 — clamp_to_bounds
 
-The `clamp_to_bounds` formula is defined as:
+`clamp_to_bounds` 公式定义为：
 
 `clampedPos = (clamp(x, −(H − r), H − r), clamp(y, −(H − r), H − r))`
 
-**Variables:**
+**变量 Variables：**
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Entity position | `pos = (x, y)` | Vector2 (world u) | finite | Entity center this frame, post-movement, pre-clamp |
-| Arena half-extent | `H` | float (world u) | **16** (fixed, MVP) | Half of the 32-unit square side |
-| Body radius | `r` | float (world u) | 0 < r < H; player **0.5** (provisional — Tank Locomotion owns); boss ~2.0 (Boss AI owns, TBD) | Entity body radius, constant per entity during a run |
-| Clamped position | `clampedPos` | Vector2 (world u) | x, y ∈ [−(H−r), +(H−r)] | Legal entity center position |
+| 实体位置 | `pos = (x, y)` | Vector2 (world u) | 有限 | 本帧实体中心，移动后、clamp 前 |
+| 竞技场半边长 | `H` | float (world u) | **16**（固定，MVP） | 32 单位正方形边长的一半 |
+| 碰撞半径 | `r` | float (world u) | 0 < r < H；玩家 **0.5**（临时——归 Tank Locomotion 所有）；boss ~2.0（归 Boss AI 所有，TBD） | 实体碰撞半径，一局内逐实体恒定 |
+| Clamp 后位置 | `clampedPos` | Vector2 (world u) | x, y ∈ [−(H−r), +(H−r)] | 合法的实体中心位置 |
 
-**Output range:** both components in the closed interval [−(H−r), +(H−r)]. Idempotent: `clamp(clamp(p)) = clamp(p)`. Stateless, deterministic — no history.
-**Guards:** precondition **0 < r < H** — enforced at content validation with a debug assert; no runtime silent repair (silent repair would desync visuals from collision). r ≤ 0 lets entities exit the room; r ≥ H collapses/inverts the legal interval.
-**Example:** player r=0.5 → legal range ±15.5; post-movement pos (17.2, −20.4) → clampedPos (15.5, −15.5). Boss r=2.0 → ±14.0; pos (15.0, −8.0) → (14.0, −8.0).
+**输出范围 Output range：** 两个分量都在闭区间 [−(H−r), +(H−r)] 内。幂等：`clamp(clamp(p)) = clamp(p)`。无状态、确定——无历史。
+**守卫 Guards：** 前置条件 **0 < r < H**——在内容验证时以 debug assert 强制；不做运行时静默修复（静默修复会使视觉与碰撞脱同步）。r ≤ 0 会让实体跑出房间；r ≥ H 会使合法区间塌缩/反转。
+**示例 Example：** 玩家 r=0.5 → 合法范围 ±15.5；移动后 pos (17.2, −20.4) → clampedPos (15.5, −15.5)。Boss r=2.0 → ±14.0；pos (15.0, −8.0) → (14.0, −8.0)。
 
-**Normative — velocity ownership:** the clamp maps **position only**; velocity is owned solely by Tank Locomotion's movement model. The wall never changes tangential speed — diagonal input (0.707, 0.707) at the east wall slides at the input's tangential component (~6.36 u/s), with no slide-boost. Walls must never be advantageous (corner pressure is the intended risk gradient, Rule 6), and speed must remain a pure function of input so deaths stay owned (Pillar 3).
+**规范性——velocity 所有权：** clamp 只映射**位置**；velocity 完全归 Tank Locomotion 的移动模型所有。墙绝不改变切向速度——在东墙输入斜向 (0.707, 0.707) 时以输入的切向分量（~6.36 u/s）滑动，无 slide-boost。墙绝不能带来优势（角落压力是设计好的风险梯度，规则 6），速度必须保持为输入的纯函数，死亡才能由玩家自己认领（支柱 3）。
 
-**Evaluation order:** runs post-movement, pre-render, per bounded entity per frame.
+**求值顺序 Evaluation order：** 每帧、每受限实体，移动后、渲染前执行。
 
 ### F2 — outside_despawn
 
-The `outside_despawn` formula is defined as:
+`outside_despawn` 公式定义为：
 
 `despawn = (|x| > H + M) OR (|y| > H + M)`
 
-**Variables:**
+**变量 Variables：**
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Projectile position | `pos = (x, y)` | Vector2 (world u) | finite | Projectile center this frame, post-movement |
-| Arena half-extent | `H` | float (world u) | **16** | As F1 |
-| Despawn margin | `M` | float (world u) | M ≥ 0, default **4** | Death-zone depth past the walls; must exceed the largest projectile visual radius so despawn never clips a visible sprite |
-| Despawn flag | `despawn` | bool | {false, true} | true → Combat removes the projectile this frame |
+| 弹体位置 | `pos = (x, y)` | Vector2 (world u) | 有限 | 本帧弹体中心，移动后 |
+| 竞技场半边长 | `H` | float (world u) | **16** | 同 F1 |
+| Despawn 边距 | `M` | float (world u) | M ≥ 0，默认 **4** | 墙外死亡区深度；必须大于最大弹体的视觉半径，使 despawn 绝不裁掉可见 sprite |
+| Despawn 标记 | `despawn` | bool | {false, true} | true → Combat 本帧移除该弹体 |
 
-**Output range:** boolean. Effective threshold **±20, strict >** — a projectile at exactly |coord| = 20.0 is alive that frame (closed alive-set, symmetric with F1's legal boundary). Tunneling is impossible by construction: the kill region is an unbounded exterior — speed changes *where* a projectile dies, never *whether*. Curving bullets that turn back inward before crossing legitimately stay in play — that is the designed "patterns end by leaving the room" behavior.
-**Guards:** M ≥ 0 (M < 0 would kill visible projectiles inside the arena — content error, caught at validation). Finite positions guaranteed by spawn validation.
-**Example:** (20.3, 5.1) → despawn. (19.9, −20.0) → alive (not strictly > 20). An accelerating spiral bullet sampled 19.6 → 20.0 → 20.5 dies on the third sample, ~4 units past the wall, off-camera.
+**输出范围 Output range：** 布尔。有效阈值 **±20，严格 >**——坐标恰好 |coord| = 20.0 的弹体在该帧仍然存活（闭存活集，与 F1 的合法边界对称）。隧穿在构造上不可能：死亡区是无界外部——速度只改变弹体死在*哪里*，绝不改变*是否*死亡。在越界前折返场内的曲线弹合法地留在局中——这正是设计好的"pattern 以飞出房间告终"行为。
+**守卫 Guards：** M ≥ 0（M < 0 会杀死场内可见弹体——内容错误，在验证时捕获）。有限位置由出生验证保证。
+**示例 Example：** (20.3, 5.1) → despawn。(19.9, −20.0) → 存活（非严格 > 20）。一颗加速螺旋弹采样 19.6 → 20.0 → 20.5，在第三次采样死亡，约在墙外 4 单位、镜头之外。
 
-**Evaluation order:** runs post-projectile-movement, per projectile per frame.
+**求值顺序 Evaluation order：** 每帧、每弹体，弹体移动后执行。
 
 ### F3 — spawn_valid
 
-The `spawn_valid` predicate is defined as:
+`spawn_valid` 谓词定义为：
 
 `spawnValid = (|sx| ≤ H − r) AND (|sy| ≤ H − r)`
 
-| Variable | Symbol | Type | Range | Description |
+| 变量 Variable | 符号 Symbol | 类型 Type | 范围 Range | 说明 Description |
 |---|---|---|---|---|
-| Spawn position | `(sx, sy)` | Vector2 (world u) | finite | Candidate spawn point from the spawn table |
-| Body radius | `r` | float (world u) | 0 < r < H | Radius of the entity being placed |
+| 出生位置 | `(sx, sy)` | Vector2 (world u) | 有限 | 来自出生表的候选出生点 |
+| 碰撞半径 | `r` | float (world u) | 0 < r < H | 被放置实体的半径 |
 
-**Output range:** boolean. Consumed by **Run Manager** at every placement (run start and retry) — a spawn table entry that fails is a content error, not a runtime situation.
-**Example:** P1 (−4, −12), r=0.5 → 4 ≤ 15.5 ∧ 12 ≤ 15.5 → **true**.
+**输出范围 Output range：** 布尔。由 **Run Manager** 在每次放置时消费（开局与重试）——校验失败的出生表条目是内容错误，不是运行时状况。
+**示例 Example：** P1 (−4, −12)，r=0.5 → 4 ≤ 15.5 ∧ 12 ≤ 15.5 → **true**。
 
-### Frame-Rate Independence (normative)
+### 帧率无关性 Frame-Rate Independence（规范性）
 
-All three formulas are pure per-frame position functions — no `dt`, no accumulation, exact IEEE comparisons. They are deterministic, netcode-safe for the VS online tier, and directly property-testable (`clamp(clamp(p)) = clamp(p)`; `|coord| ≤ 20 → despawn = false`).
+三个公式都是纯逐帧位置函数——无 `dt`、无累积、精确 IEEE 比较。它们确定、对 VS 线上层的 netcode 安全，且可直接做属性测试（`clamp(clamp(p)) = clamp(p)`；`|coord| ≤ 20 → despawn = false`）。
 
-### Named Constants (data)
+### 命名常量 Named Constants（数据）
 
-| Name | Value | Unit | Consumers |
+| 名称 Name | 值 Value | 单位 Unit | 消费方 Consumers |
 |---|---|---|---|
-| `arena_half_extent` (H) | **16** | world u | Tank Locomotion, Boss AI, Combat, Camera, Run Manager, HUD |
+| `arena_half_extent` (H) | **16** | world u | Tank Locomotion、Boss AI、Combat、Camera、Run Manager、HUD |
 | `despawn_margin` (M) | **4** | world u | Combat |
 | `spawn_p1` | (−4, −12) | world u | Run Manager |
 | `spawn_p2` | (+4, −12) | world u | Run Manager |
-| `spawn_boss` | (0, +8) | world u | Run Manager, Boss AI |
-| Anchors | Center (0,0) · N/S/E/W midpoints · 4 corners | world u | Boss AI (pattern authoring), Camera |
-| HUD boss-bar anchor | (0, **+16.6**) | world u | HUD — lies in the margin band (16 < 16.6 < 20): it is a UI overlay anchor in world coordinates, **not** a legal entity position; no clamp/despawn semantics apply |
+| `spawn_boss` | (0, +8) | world u | Run Manager、Boss AI |
+| 锚点 Anchors | Center (0,0) · N/S/E/W 中点 · 4 角 | world u | Boss AI（pattern 编写）、Camera |
+| HUD boss 条锚点 | (0, **+16.6**) | world u | HUD——位于边距带内（16 < 16.6 < 20）：它是世界坐标中的 UI 叠加锚点，**不是**合法实体位置；不适用 clamp/despawn 语义 |
 
-### Derived Facts (pinned — do not "correct")
+### 派生事实 Derived Facts（钉死——不要"纠正"）
 
-- Boss↔player spawn distance = √416 ≈ **20.4** (from (±4, −12) to (0, +8)) — the opening reaction window; "20 units" in prose is a rounding of this value.
-- Fastest projectile (24 u/s) dwells **≥10 frames** in the 16–20 margin band. Visibility note: vertically the despawn is off-camera under the fit-camera's inside-the-walls framing; **horizontally on wide aspects (16:9+) the band is partially visible** and projectiles may be seen expiring past the side walls — the validated prototype look, accepted ("leaving the room"). The Camera GDD owns the framing rule; Arena owns only the threshold.
-- Spawn consistency (verified): P1/P2 at r=0.5 → 3.5 units of headroom to the south clamp line; boss at r=2.0 → 6.0 units of headroom; boss spawn stays legal for any boss radius up to 8.0.
+- Boss↔玩家出生距离 = √416 ≈ **20.4**（从 (±4, −12) 到 (0, +8)）——开局反应窗口；行文中的"20 单位"是该值的取整。
+- 最快弹体（24 u/s）在 16–20 边距带内驻留 **≥10 帧**。可见性说明：垂直方向上 despawn 在 fit-camera 的墙内取景下位于镜头之外；**水平方向在宽比例（16:9+）下边距带部分可见**，可以看到弹体在侧墙外消亡——已验证的原型观感，已接受（"飞出房间"）。取景规则归 Camera GDD；Arena 只拥有阈值。
+- 出生一致性（已验证）：P1/P2 在 r=0.5 下距南侧 clamp 线有 3.5 单位余量；boss 在 r=2.0 下有 6.0 单位余量；boss 半径在 8.0 以内出生点都合法。
 
-## Edge Cases
+## 边界情况 Edge Cases
 
-- **If an entity sits exactly at the clamp boundary** (|coord| = H − r): the position is **legal** — the alive-region is a closed interval, so contact reads as *touching* the wall, never an error state.
-- **If tank-tank collision resolution (Tank Locomotion's domain) pushes a tank past the wall**: the Arena clamp runs **after all position changes** — movement, knockback, collision resolution — so the clamp always wins last. No interaction may leave an entity outside the bounds at the end of a frame.
-- **If input drives diagonally into a corner** (both axes blocked): the position is pinned at the corner clamp point with **no jitter** — the clamp is idempotent; velocity stays owned by Tank Locomotion and re-aims in ~0.11 s when the player steers away (per F1's velocity-ownership ruling).
-- **If a projectile sits at exactly |coord| = 20.0**: it is **alive** that frame (strict `>` per F2). At any nonzero outward speed it crosses within a frame or two — a measure-zero event that costs nothing.
-- **If a boss pattern spawns a projectile inside the margin band** (16 < |pos| < 20): **legal and alive** — this is what enables future "bullets entering from off-screen" patterns. **If a pattern spawns a projectile beyond ±20**: it despawns on the next despawn check — treated as a content error (pattern authoring bug), caught in Boss AI review, not a runtime feature.
-- **If a curving boss bullet turns back inward before crossing ±20**: it **stays in play** — the designed "patterns end by leaving the room" behavior (F2), not an escape vector.
-- **If a spawn table entry is later edited outside the clamp region**: `spawn_valid` (F3) fails at placement — surfaced as a **content error** at validation, never silently clamped (silent repair would desync spawn visuals from intent).
-- **If an upstream bug produces a NaN position**: formulas propagate NaN (clamps/comparisons false); spawn validation and debug asserts surface it at the boundary. The Arena never silently repairs NaN — a NaN position is a caller bug and must crash loudly in debug builds.
-- **If a radial effect (Shield bubble, revive radius) touches or crosses a wall**: **no interaction** — walls constrain entity *centers* only, not effect radii. A shield at the wall covers the same area as mid-arena. (Owned by the Shield/Health GDDs; stated here so no one adds wall-effect clipping.)
-- **If the boss's clamp (r≈2.0 → ±14) keeps its center from reaching a wall-midpoint anchor (±16)**: pattern authoring must account for it — anchors are *points in space*, not guaranteed boss positions. Boss AI owns this; flagged here because the anchor table implies reachability it doesn't have.
-- **If a wide-aspect camera (16:9+) reveals the side margin bands**: accepted — projectiles visibly expire ~4 units past the side walls, the validated prototype look ("leaving the room"). The Camera GDD owns framing; the Arena owns only the ±20 threshold.
-- **If a retry triggers mid-pattern (both players down while bullets are live)**: leftover projectiles are **Combat/Run Manager's cleanup** at reset — the Arena holds no per-run state and despawns nothing itself. Retry never reloads Arena data.
-- **If a downed tank's body lies near the wall awaiting revive**: it remains a bounded entity — the clamp applies to it exactly as to a live tank. Revive positioning rules belong to Health/Down & Revive; the Arena guarantees only that the body never leaves the room.
+- **若实体正好位于 clamp 边界上**（|coord| = H − r）：位置**合法**——存活区域是闭区间，接触读起来像*贴着*墙，绝不是错误状态。
+- **若坦克-坦克碰撞解算（Tank Locomotion 的领域）把坦克推过墙**：Arena clamp 在**所有位置变更之后**运行——移动、击退、碰撞解算——clamp 永远最后生效。任何交互都不得在帧末把实体留在边界外。
+- **若输入斜向顶进角落**（两轴都被阻挡）：位置被钉在角落 clamp 点上，**零抖动**——clamp 幂等；velocity 仍归 Tank Locomotion 所有，玩家拨向别处时约 0.11 s 内重新指向（依 F1 的 velocity 所有权裁定）。
+- **若弹体恰好位于 |coord| = 20.0**：该帧**存活**（F2 严格 `>`）。任何非零外向速度下，一两帧内就会越界——零测度事件，无成本。
+- **若 boss pattern 在边距带内生成弹体**（16 < |pos| < 20）：**合法且存活**——这正是未来"子弹从屏外飞入" pattern 的基础。**若 pattern 在 ±20 之外生成弹体**：它在下一次 despawn 检查时消亡——按内容错误处理（pattern 编写 bug），在 Boss AI 评审中捕获，不是运行时特性。
+- **若 boss 曲线弹在越过 ±20 前折返回场内**：**留在局中**——设计好的"pattern 以飞出房间告终"行为（F2），不是逃生漏洞。
+- **若出生表条目之后被改到 clamp 区域外**：`spawn_valid`（F3）在放置时失败——在验证时作为**内容错误**暴露，绝不静默 clamp（静默修复会使出生视觉与意图脱同步）。
+- **若上游 bug 产生 NaN 位置**：公式传播 NaN（clamp/比较为 false）；出生验证与 debug assert 在边界处暴露它。Arena 绝不静默修复 NaN——NaN 位置是调用方 bug，必须在 debug 构建中响亮地崩溃。
+- **若径向效果（Shield 泡、救援半径）触及或越过墙**：**无交互**——墙只约束实体*中心*，不约束效果半径。墙边的护盾覆盖面积与场地中央相同。（归 Shield/Health GDD 所有；在此声明以防有人添加墙体效果裁剪。）
+- **若 boss 的 clamp（r≈2.0 → ±14）使其中心无法到达墙中点锚点（±16）**：pattern 编写必须计入——锚点是*空间中的点*，不是 boss 保证可达的位置。归 Boss AI 所有；在此标记是因为锚点表暗示了它并不具备的可达性。
+- **若宽比例相机（16:9+）露出两侧边距带**：已接受——弹体在侧墙外约 4 单位处可见地消亡，已验证的原型观感（"飞出房间"）。取景归 Camera GDD；Arena 只拥有 ±20 阈值。
+- **若 pattern 进行中触发重试（双方玩家倒下而子弹仍在飞）**：遗留弹体是 **Combat/Run Manager 的清理**职责，在重置时处理——Arena 不持有逐局状态，自身不 despawn 任何东西。重试绝不重新加载 Arena 数据。
+- **若倒地坦克的身体躺在墙边等待救援**：它仍是受限实体——clamp 对它与对活坦克完全一致。救援站位规则归 Health/Down & Revive；Arena 只保证身体绝不离开房间。
 
-## Dependencies
+## 依赖 Dependencies
 
-**Upstream (what this system needs):**
+**上游（本系统需要什么）Upstream (what this system needs)：**
 
-| Dependency | Hard/Soft | Interface | Notes |
+| 依赖 Dependency | 硬/软 Hard/Soft | 接口 Interface | 备注 Notes |
 |---|---|---|---|
-| — *(none — foundation system)* | — | — | Geometry and anchors are self-contained data. Entity body radius `r` arrives as a **caller-supplied parameter** of the clamp query (owned by Tank Locomotion / Boss AI), not a system dependency. |
+| — *（无——基础系统）* | — | — | 几何与锚点是自包含数据。实体碰撞半径 `r` 作为 clamp 查询的**调用方参数**传入（归 Tank Locomotion / Boss AI 所有），不是系统依赖。 |
 
-**Downstream (what needs this system):**
+**下游（什么需要本系统）Downstream (what needs this system)：**
 
-| Dependent | Hard/Soft | Consumes | Delivery |
+| 依赖方 Dependent | 硬/软 Hard/Soft | 消费 Consumes | 投递 Delivery |
 |---|---|---|---|
-| Tank Locomotion | Hard | `ClampToBounds(pos, r)` (F1) | Per entity per frame, post-movement |
-| Boss AI | Hard | `ClampToBounds` (F1); `spawn_boss`; named anchors for pattern authoring | Data + per-frame clamp |
-| Combat & Projectiles | Hard | `OutsideDespawn(pos)` (F2, threshold ±20) | Per projectile per frame |
-| Dynamic Fit Camera | Hard | `arena_half_extent` H (framing rule input — camera owns the math) | Data read per frame |
-| Run Manager | Hard | `spawn_p1/p2/boss`; `spawn_valid` (F3); placement trigger | Data + validation at run transitions |
-| HUD | Soft | Boss-bar anchor (0, +16.6) | Data read at run setup |
+| Tank Locomotion | 硬 Hard | `ClampToBounds(pos, r)`（F1） | 每实体每帧，移动后 |
+| Boss AI | 硬 Hard | `ClampToBounds`（F1）；`spawn_boss`；供 pattern 编写的命名锚点 | 数据 + 逐帧 clamp |
+| Combat & Projectiles | 硬 Hard | `OutsideDespawn(pos)`（F2，阈值 ±20） | 每弹体每帧 |
+| Dynamic Fit Camera | 硬 Hard | `arena_half_extent` H（取景规则输入——相机拥有数学） | 每帧数据读取 |
+| Run Manager | 硬 Hard | `spawn_p1/p2/boss`；`spawn_valid`（F3）；放置触发 | 数据 + 局转换时验证 |
+| HUD | 软 Soft | Boss 条锚点 (0, +16.6) | 开局设置时数据读取 |
 
-**Bidirectional consistency:** verified against `design/gdd/systems-index.md` — Tank Locomotion (row 4), Boss AI (row 8), and Run Manager (row 11) already list Arena. **Three index rows amended (2026-07-22)**: Combat & Projectiles, Dynamic Fit Camera, and HUD now list Arena as a dependency.
+**双向一致性 Bidirectional consistency：** 已对照 `design/gdd/systems-index.md` 验证——Tank Locomotion（第 4 行）、Boss AI（第 8 行）、Run Manager（第 11 行）已列出 Arena。**三行索引已修订（2026-07-22）**：Combat & Projectiles、Dynamic Fit Camera、HUD 现已将 Arena 列为依赖。
 
-## Tuning Knobs
+## 调优旋钮 Tuning Knobs
 
-| Knob | Default | Safe Range | Too High | Too Low | Interacts With |
+| 旋钮 Knob | 默认值 Default | 安全范围 Safe Range | 过高 Too High | 过低 Too Low | 交互 Interacts With |
 |---|---|---|---|---|---|
-| `arena_half_extent` (H) | **16** world u | 12–20 | Patterns become out-runnable — tension (Pillar 3) dies; camera zooms out, telegraphs shrink on screen (Pillar 2 readability loss) | Cramped dodging — unfair deaths (prototype validated: 9 was too small) | **Everything** — camera zoom range, despawn threshold (±(H+M) follows automatically), spawn reaction window, all boss pattern tuning is authored against H. **Change only with Boss AI + Camera co-review.** |
-| `despawn_margin` (M) | **4** world u | 2–8 | Projectiles linger visibly past walls; "leaving the room" reads sluggish | Despawn clips visible sprites — M must always exceed the largest projectile visual radius | Projectile visual sizes (Combat/Juice) |
-| Player spawn points | (±4, −12) | y ∈ [−14, −10]; separation ≥ 4 | Spawn too close to boss → unfair opening, violates the 20.4u reaction window | Spawn overlapping/separation < 2 tank widths → spawn collision | Boss spawn (jointly sets the reaction window) |
-| Boss spawn point | (0, +8) | y ∈ [+4, +10] | Too far north → patterns reach players late, run start drags | Too close → unfair opening | Player spawns; Boss AI's first-telegraph timing |
-| Wall thickness (visual) | 1.0 world u | 0.5–2.0 | Walls dominate the frame, floor feels smaller than H | Walls unreadable at speed (Pillar 2) | Art direction only — no gameplay effect |
+| `arena_half_extent` (H) | **16** world u | 12–20 | Pattern 可被跑脱——紧张感（支柱 3）死亡；相机拉远，telegraph 在屏幕上缩小（支柱 2 可读性损失） | 闪避局促——不公平死亡（原型验证：9 太小） | **一切**——相机 zoom 范围、despawn 阈值（±(H+M) 自动跟随）、出生反应窗口、所有 boss pattern 调优都依据 H 编写。**只能与 Boss AI + Camera 联合评审后修改。** |
+| `despawn_margin` (M) | **4** world u | 2–8 | 弹体在墙外可见地滞留；"飞出房间"读起来拖沓 | Despawn 裁掉可见 sprite——M 必须始终大于最大弹体视觉半径 | 弹体视觉尺寸（Combat/Juice） |
+| 玩家出生点 | (±4, −12) | y ∈ [−14, −10]；间距 ≥ 4 | 出生点离 boss 太近 → 不公平开局，违反 20.4u 反应窗口 | 出生点重叠/间距 < 2 个坦克宽度 → 出生碰撞 | Boss 出生点（共同决定反应窗口） |
+| Boss 出生点 | (0, +8) | y ∈ [+4, +10] | 太靠北 → pattern 到达玩家太晚，开局拖沓 | 太近 → 不公平开局 | 玩家出生点；Boss AI 的首次 telegraph 时机 |
+| 墙体厚度（视觉） | 1.0 world u | 0.5–2.0 | 墙占据画面，地面感觉比 H 小 | 高速下墙不可读（支柱 2） | 仅美术方向——无玩法影响 |
 
-**Cross-system knob references:** entity body radius `r` (player ~0.5 provisional, boss ~2.0 TBD) is **owned by Tank Locomotion / Boss AI GDDs** and feeds F1 as a call-time parameter — not duplicated here.
+**跨系统旋钮引用 Cross-system knob references：** 实体碰撞半径 `r`（玩家 ~0.5 临时，boss ~2.0 TBD）**归 Tank Locomotion / Boss AI GDD 所有**，作为调用时参数喂给 F1——不在此重复。
 
-## Visual/Audio Requirements
+## 视觉/音频需求 Visual/Audio Requirements
 
-- **Wall readability (Pillar 2 — mandatory).** Walls must be instantly distinguishable from the floor at every fit-camera zoom (ortho 7–18) and pass the visual identity test: *identifiable as the boundary in a screenshot at 50% opacity*. The boundary must read as **continuous and unbroken** — no gap, seam, or decorative break a player could mistake for an exit.
-- **Floor motion reference.** The floor carries a subtle, low-contrast grid or texture so movement *speed* is perceptible at a glance (dodge judgment is a core skill — a featureless floor kills speed perception). Hard constraint: floor detail must stay **below** telegraph/bullet contrast at all times and obey the identity rule — *if a detail doesn't aid legibility or juice, cut it*. No busy texture, ever.
-- **Palette.** Cool = arena/safe per the concept's color philosophy (warm = player/danger). Walls sit one step cooler/darker than the floor; boss phase palette shifts may tint the arena to signal escalation (hook for Boss AI/Juice, not owned here).
-- **Margin band.** The region past the walls reads as *outside the room* — darker, void-like, obviously not playable space. This supports the validated "bullets leave the room" despawn look on wide aspects.
-- **Audio:** none owned — the Arena has no audio surface (ambient/music belongs to the Audio GDD).
+- **墙体可读性（支柱 2——强制）.** 墙必须在每个 fit-camera zoom（ortho 7–18）下与地面一眼可辨，并通过视觉识别测试：*在 50% 不透明度的截图中可识别为边界*。边界必须读起来**连续无断口**——没有玩家可能误认作出口的缺口、接缝或装饰性断开。
+- **地面移动参照.** 地面带一层微妙、低对比的网格或纹理，使移动*速度*一瞥可感（闪避判断是核心技巧——光秃秃的地面会杀死速度感）。硬约束：地面细节必须始终**低于** telegraph/子弹对比度，并遵守识别规则——*若某个细节无助于可读性或 juice，就砍掉*。绝不使用花哨纹理。
+- **配色 Palette.** 按概念的色彩哲学，冷色 = 竞技场/安全（暖色 = 玩家/危险）。墙比地面更冷/暗一级；boss 阶段配色切换可为竞技场染色以示意升级（给 Boss AI/Juice 的钩子，不归此所有）。
+- **边距带 Margin band.** 墙外区域读起来像*房间之外*——更暗、虚空感、显然不是可玩空间。这支撑了宽比例下已验证的"子弹飞出房间" despawn 观感。
+- **音频 Audio：** 无——竞技场不拥有音频表面（环境音/音乐归 Audio GDD）。
 
-## UI Requirements
+## UI 需求 UI Requirements
 
-None owned. The boss-bar anchor (0, +16.6) is spatial data handed to HUD — the HUD GDD owns the bar itself.
+无。Boss 条锚点 (0, +16.6) 是交给 HUD 的空间数据——boss 条本身归 HUD GDD 所有。
 
-## Acceptance Criteria
+## 验收标准 Acceptance Criteria
 
-*Evidence classification: **Logic**-type system — automated unit/integration tests are the BLOCKING gate. Criterion 22 is Visual/Feel → screenshot + lead sign-off (ADVISORY, evidence in `production/qa/evidence/`).*
+*证据分类：**Logic** 类系统——自动化单元/集成测试是 BLOCKING 门禁。第 22 条为 Visual/Feel → 截图 + 负责人签核（ADVISORY，证据存于 `production/qa/evidence/`）。*
 
-**Geometry & data (Rule 1, 5):**
-1. **GIVEN** the arena, **WHEN** the playable region is measured, **THEN** it is exactly 32×32 world units centered on (0,0).
-2. **[Automated parameterization]** **GIVEN** an H=8 test-double injected, **WHEN** formulas evaluate, **THEN** clamp bound = ±7.5, despawn threshold = ±12, spawn_valid bound = 7.5 — proving H is the single source for all consumers.
-3. **[Smoke check]** **GIVEN** the active arena scene, **WHEN** scanned, **THEN** zero colliders/trigger volumes exist inside the walls besides the bounded entities (no obstacles, no hazards, no cover).
-4. **GIVEN** the anchor table, **WHEN** queried, **THEN** Center=(0,0), N=(0,+16), S=(0,−16), E=(+16,0), W=(−16,0), corners=(±16,±16), and boss-bar anchor=(0,+16.6) exactly — and the boss-bar anchor satisfies 16 < 16.6 < 20 as a UI overlay position with **no clamp/despawn semantics** applied to it.
+**几何与数据（规则 1、5）Geometry & data：**
+1. **GIVEN** 竞技场，**WHEN** 测量可玩区域，**THEN** 恰好为 32×32 world units，中心在 (0,0)。
+2. **[Automated parameterization]** **GIVEN** 注入 H=8 的 test-double，**WHEN** 公式求值，**THEN** clamp 边界 = ±7.5，despawn 阈值 = ±12，spawn_valid 边界 = 7.5——证明 H 是所有消费方的单一来源。
+3. **[Smoke check]** **GIVEN** 当前竞技场场景，**WHEN** 扫描，**THEN** 墙内除受限实体外不存在任何 collider/trigger volume（无障碍物、无危险区、无掩体）。
+4. **GIVEN** 锚点表，**WHEN** 查询，**THEN** Center=(0,0)，N=(0,+16)，S=(0,−16)，E=(+16,0)，W=(−16,0)，角落=(±16,±16)，boss 条锚点=(0,+16.6)，精确——且 boss 条锚点满足 16 < 16.6 < 20，作为 UI 叠加位置**不适用 clamp/despawn 语义**。
 
-**Bounds & clamp (Rule 2, F1):**
-5. **GIVEN** player r=0.5, **WHEN** movement would exceed ±15.5 on any axis, **THEN** end-of-frame position is exactly ±15.5 on that axis (edge-flush).
-6. **GIVEN** boss r=2.0 at pos (15.0, −8.0), **WHEN** clamped, **THEN** result is exactly (14.0, −8.0) — non-default radius honored.
-7. **[Automated property]** **GIVEN** 1000 arbitrary positions, **WHEN** clamp is applied twice, **THEN** the result equals a single application (idempotent).
-8. **[Automated integration — clamp wins last]** **GIVEN** an external position change (knockback / tank-tank collision resolution) that would place a tank outside ±(H−r), **WHEN** the frame ends, **THEN** the position is within ±(H−r) — the clamp runs after all position changes.
-9. **[Automated]** **GIVEN** r=0 or r≥H at validation, **WHEN** content validation runs, **THEN** a debug assert fires — never a runtime silent repair.
-10. **[Automated]** **GIVEN** a NaN position input, **WHEN** formulas evaluate in a debug build, **THEN** an assert/crash fires and the position is never silently repaired or clamped to a valid value.
-11. **GIVEN** a tank at the east wall with diagonal input (0.707, 0.707) at test moveSpeed 9.0, **WHEN** frames advance, **THEN** tangential velocity equals the input's tangential component (9/√2 ≈ 6.36 ±1e-3) and east position stays pinned at exactly 15.5 for every contact frame — position never increases past the wall, never bounces back.
-12. **[Automated]** **GIVEN** a tank driven diagonally into a corner, **WHEN** input is held, **THEN** position is bitwise-identical (within 1e-6) every frame — zero jitter.
-13. **GIVEN** wall contact of any duration, **WHEN** contact persists, **THEN** no damage is dealt and no speed penalty applies beyond the blocked component.
+**边界与 clamp（规则 2，F1）Bounds & clamp：**
+5. **GIVEN** 玩家 r=0.5，**WHEN** 移动将在任一轴超过 ±15.5，**THEN** 帧末位置在该轴恰好为 ±15.5（贴边 edge-flush）。
+6. **GIVEN** boss r=2.0 位于 (15.0, −8.0)，**WHEN** clamp，**THEN** 结果恰好为 (14.0, −8.0)——非默认半径被遵守。
+7. **[Automated property]** **GIVEN** 1000 个任意位置，**WHEN** clamp 应用两次，**THEN** 结果与单次应用相同（幂等）。
+8. **[Automated integration — clamp wins last]** **GIVEN** 一个外部位置变更（击退 / 坦克-坦克碰撞解算）会把坦克置于 ±(H−r) 之外，**WHEN** 帧结束，**THEN** 位置在 ±(H−r) 之内——clamp 在所有位置变更之后运行。
+9. **[Automated]** **GIVEN** 验证时 r=0 或 r≥H，**WHEN** 内容验证运行，**THEN** debug assert 触发——绝不做运行时静默修复。
+10. **[Automated]** **GIVEN** NaN 位置输入，**WHEN** 公式在 debug 构建中求值，**THEN** assert/crash 触发，位置绝不静默修复或 clamp 成合法值。
+11. **GIVEN** 坦克在东墙，斜向输入 (0.707, 0.707)、测试 moveSpeed 9.0，**WHEN** 逐帧推进，**THEN** 切向速度等于输入切向分量（9/√2 ≈ 6.36 ±1e-3），且东侧位置在每个接触帧都钉在恰好 15.5——位置绝不越过墙，绝不反弹。
+12. **[Automated]** **GIVEN** 坦克被斜向顶进角落，**WHEN** 输入保持，**THEN** 位置每帧逐位一致（1e-6 内）——零抖动。
+13. **GIVEN** 任意时长的墙体接触，**WHEN** 接触持续，**THEN** 不造成伤害，除被阻挡分量外无速度惩罚。
 
-**Spawns (Rule 3, F3):**
-14. **GIVEN** run start, **WHEN** entities are placed, **THEN** P1=(−4,−12), P2=(+4,−12), Boss=(0,+8), all three placements occur in the same placement step, and boss↔player distance = 20.4 ±0.1.
-15. **[Automated]** **GIVEN** the spawn table, **WHEN** placement validation runs, **THEN** all entries return valid for their entity radii; **GIVEN** a deliberately broken entry (99, 0), **THEN** validation fails loudly (content error + debug assert) — never silently clamped. *(M ≥ 0 validation folds into this family.)*
-16. **GIVEN** a retry, **WHEN** reset completes, **THEN** entities sit at spawn points and the Arena instance reference is identical pre- and post-retry (reload counter == 0).
+**出生（规则 3，F3）Spawns：**
+14. **GIVEN** 开局，**WHEN** 实体放置，**THEN** P1=(−4,−12)，P2=(+4,−12)，Boss=(0,+8)，三次放置发生在同一放置步骤，且 boss↔玩家距离 = 20.4 ±0.1。
+15. **[Automated]** **GIVEN** 出生表，**WHEN** 放置验证运行，**THEN** 所有条目对其实体半径返回合法；**GIVEN** 一个故意破坏的条目 (99, 0)，**THEN** 验证响亮失败（内容错误 + debug assert）——绝不静默 clamp。*（M ≥ 0 验证并入此族。）*
+16. **GIVEN** 一次重试，**WHEN** 重置完成，**THEN** 实体位于出生点，且 Arena 实例引用在重试前后完全相同（重载计数 == 0）。
 
-**Despawn (Rule 4, F2):**
-17. **GIVEN** a projectile at (20.3, 5.1), **WHEN** the despawn check runs, **THEN** it despawns that frame; **GIVEN** (19.9, −20.0), **THEN** it stays alive (strict >, exact-20 lives).
-18. **GIVEN** player-fired and boss-fired projectiles, **WHEN** each crosses ±20, **THEN** both despawn under the identical rule — no per-owner difference.
-19. **[Automated negative test]** **GIVEN** a scripted projectile that approaches the threshold (reaches |x|=19.8) then curves back inward, **WHEN** frames advance, **THEN** it never despawns — protecting "patterns end by leaving the room" against future proximity/lifetime despawns.
-20. **[Automated]** **GIVEN** a boss projectile spawned at (18, 0) (margin band), **WHEN** checked, **THEN** it remains alive and simulated; **GIVEN** one spawned at (21, 0), **THEN** it despawns on the next check and a **runtime content-error log** (naming pattern + coordinate) fires in debug builds.
+**Despawn（规则 4，F2）：**
+17. **GIVEN** 弹体位于 (20.3, 5.1)，**WHEN** despawn 检查运行，**THEN** 它当帧 despawn；**GIVEN** (19.9, −20.0)，**THEN** 它保持存活（严格 >，恰好 20 存活）。
+18. **GIVEN** 玩家发射与 boss 发射的弹体，**WHEN** 各自越过 ±20，**THEN** 两者按完全相同的规则 despawn——无按所有者区分。
+19. **[Automated negative test]** **GIVEN** 一个脚本化弹体逼近阈值（到达 |x|=19.8）后折返回场内，**WHEN** 逐帧推进，**THEN** 它绝不 despawn——保护"pattern 以飞出房间告终"免受未来 proximity/寿命型 despawn 破坏。
+20. **[Automated]** **GIVEN** boss 弹体生成于 (18, 0)（边距带），**WHEN** 检查，**THEN** 它保持存活并被模拟；**GIVEN** 生成于 (21, 0) 的弹体，**THEN** 它在下一次检查 despawn，且 debug 构建中触发一条**运行时内容错误日志**（指明 pattern + 坐标）。
 
-**Cross-cutting:**
-21. **[Automated]** **GIVEN** a fixed input script, **WHEN** simulated at 30/60/120 Hz, **THEN** clamped positions at matched simulation timestamps agree within 1e-4 and despawn decisions agree on the timestamp-sampled trajectory (frame-rate independence).
-22. **[Visual/Feel — ADVISORY]** **GIVEN** the arena at ortho 7 and ortho 18, **WHEN** screenshots are taken at 50% opacity, **THEN** the wall boundary is identifiable by a reviewer (lead sign-off; evidence stored in `production/qa/evidence/`).
-23. **[Automated perf]** **GIVEN** the CI runner, **WHEN** 3× `ClampToBounds` + 500× `OutsideDespawn` run per frame, **THEN** median processing ≤ 0.05 ms/frame over 100 runs.
+**跨领域 Cross-cutting：**
+21. **[Automated]** **GIVEN** 固定输入脚本，**WHEN** 以 30/60/120 Hz 模拟，**THEN** 匹配时间戳上的 clamp 位置在 1e-4 内一致，despawn 判定在时间戳采样轨迹上一致（帧率无关性）。
+22. **[Visual/Feel — ADVISORY]** **GIVEN** ortho 7 与 ortho 18 下的竞技场，**WHEN** 以 50% 不透明度截图，**THEN** 评审者可识别墙体边界（负责人签核；证据存于 `production/qa/evidence/`）。
+23. **[Automated perf]** **GIVEN** CI runner，**WHEN** 每帧运行 3× `ClampToBounds` + 500× `OutsideDespawn`，**THEN** 100 次运行中位处理耗时 ≤ 0.05 ms/帧。
 
-## Open Questions
+## 开放问题 Open Questions
 
-| Question | Owner | Target |
+| 问题 Question | 负责人 Owner | 目标 Target |
 |---|---|---|
-| Player body radius confirmation (provisional 0.5) | Tank Locomotion GDD (#4) | At Tank Locomotion authoring |
-| Boss body radius (assumed ~2.0 — drives its clamp and pattern reach) | Boss AI GDD (#8) | At Boss AI authoring |
-| Final wall/floor treatment — palette, grid density, phase-tint hooks | `/art-bible` → update this section | At art bible approval |
-| Margin-band despawn VFX — fizzle vs impact flash | Juice / Game-Feel GDD (#13) | At Juice GDD authoring |
-| Multi-arena strategy if Boss Variants ship (one arena per boss? reskins?) | Boss Variants / Ladder GDD | Alpha tier |
+| 玩家碰撞半径确认（临时 0.5） | Tank Locomotion GDD（#4） | Tank Locomotion 撰写时 |
+| Boss 碰撞半径（假定 ~2.0——驱动其 clamp 与 pattern 触及范围） | Boss AI GDD（#8） | Boss AI 撰写时 |
+| 最终墙体/地面处理——配色、网格密度、阶段染色钩子 | `/art-bible` → 更新本节 | art bible 批准时 |
+| 边距带 despawn VFX——熄灭还是撞击闪光 | Juice / Game-Feel GDD（#13） | Juice GDD 撰写时 |
+| Boss Variants 落地后的多竞技场策略（每 boss 一个竞技场？换皮？） | Boss Variants / Ladder GDD | Alpha 层 |
