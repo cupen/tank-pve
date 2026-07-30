@@ -3,9 +3,11 @@
 *Last updated: 2026-07-28*
 
 ## Current Phase
-**Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress **2/14 MVP**. ① Co-op Input ✅ · ② Arena ✅ (both Designed, pending review). **Next: ③ Weapons Arsenal** via `/design-system weapons-arsenal` (M-effort; needs systems-designer for stats). Remaining: ③ Weapons → ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
+**Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress **3/14 MVP**. ① Co-op Input ✅ · ② Arena ✅ · ③ Weapons Arsenal ✅ (all Designed, pending review). **Next: ④ Tank Locomotion** via `/design-system tank-locomotion` (S-effort；原型已预先解决探索；拥有 moveSpeed/accel/RECOIL_SCALE/aimOrigin/velocity 模型). Remaining: ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
+**⚠️ 待定修订**：Co-op Input GDD 需新增 `SwitchWeapon` verb（pressed-edge）+ 5 种配置默认绑定（Weapons Arsenal ③ 要求；Combat ⑤ 设计之前完成）。
 
 ## Just Completed
+- **`/design-system weapons-arsenal` (2026-07-28→29, lean) → GDD complete** — 6 件阵容（MG/Shotgun/Rail/Ricochet/Lob/Boomerang）全字段数据表；自由切换（新 verb `SwitchWeapon`，切换不重置 fire_interval 防刷爆发）；无限弹药；MG damage=1（带心 4.09 DPS）；6 件现实 DPS 全落 ±20% 带 [3.27, 4.91]；**跨系统请求：Boss AI 2P HP = 1500–1800**；33 条验收标准（13–18 行为结算类标 depends-on-Combat 不阻塞，Combat GDD 继承）。systems-designer 已咨询（D 节数值），qa-lead 已咨询（H 节 PASS-WITH-ADDITIONS 全部纳入）。Registry: 6 items + 6 formulas + 3 constants。Index: 第 3 行 + 4 行依赖修订（8/12/13 += Weapons Arsenal (soft)；3 += Co-op Input (soft)），tracker 3/14。CD-GDD-ALIGN skipped (lean)。
 - **文档中文化 4/4 ✅ 队列完成**（2026-07-28）→ `design/gdd/arena.md` 已译为中文（双语标题；常量名/锚点名/系统名/GWT 与 [Automated] 标记保持英文；数值与派生事实原样保留）。四份既有文档全部中文化完毕。
 - **文档中文化 3/4**（2026-07-28）→ `design/gdd/coop-input.md` 已译为中文（双语标题；verb/系统名/变量名/配置名/GIVEN-WHEN-THEN 与 [Automated] 标记保持英文）。顺带修正 2 处原文遗留：Tuning Knobs 悬空引用 "Section C" → 核心规则一节；UI Requirements "four required prompts" 与表中 5 行不符 → 改为计数中性表述。
 - **文档中文化 2/4**（2026-07-28）→ `design/gdd/systems-index.md` 已译为中文（双语标题；系统名/Agent 名/技能名/文件路径保持英文）。剩余队列：coop-input → arena。
@@ -26,6 +28,7 @@
 - **Validated tuning**: moveSpeed 9 · accel 60 · fireRate 0.11 · projectileSpeed 17 · recoil 0.25 · telegraph 0.85s / beam 0.35s / cooldown 2.0s · shield 1.2s / 3s · arena half 16 · camera fit-zoom 7/18/3.5 · hit-stop 0.05s rate-limited 0.3s · boss HP 1000
 
 ## Key Decisions (cumulative)
+- **Weapons Arsenal (2026-07-28→29)**: 6 件阵容定案 MG/Shotgun/Rail/Ricochet/Lob/Boomerang（布雷方案因 boss 移动未定被否）· 双武器局中**自由切换**（新增 `SwitchWeapon` verb → Co-op Input 待修订）· 切换不重置 fire_interval（防爆发叠加）· 无限弹药无换弹 · Boomerang 多发并存 + 两段对称伤害 · Rail pierce=命中续飞 · MG 0° 散布 · MG damage=1 为全池锚点（现实 DPS 4.09，±20% 均衡带）· 行为结算类验收标准（13–18）depends-on-Combat 不阻塞本系统 Done
 - **文档语言约定 (2026-07-22)**: 所有输出文档用中文撰写 — 双语章节标题（如 `## 概述 Overview`，保技能兼容）· 技术术语保留英文（deadzone, hit-stop, frame 等）· 公式名/变量名/registry 键/文件名保持英文。范围：新文档 + 翻译已有 4 份（~~game-concept~~ ✅、~~systems-index~~ ✅、~~coop-input~~ ✅、~~arena~~ ✅，全部于 2026-07-28 完成 —— 翻译队列已清空）。
 - **Concept**: 2D top-down **co-op boss-rush** tank action (roguelite retry) — NOT deathmatch
 - **Platform**: PC (Steam) + WebGL · **Engine**: **Unity 2022.3 LTS** (URP 2D, Physics2D)
@@ -55,10 +58,12 @@
 - Co-op (2P) validation: **DEFERRED per user (2026-07-15)** → vertical slice / end; tracked in concept doc Open Questions, not a blocker
 
 ## Files Touched This Session (2026-07-28)
+- `design/gdd/weapons-arsenal.md` — Weapons Arsenal GDD（新建，全部 11 节完成；Status: 已设计 Designed 待评审）
+- `design/registry/entities.yaml` — +6 items（6 武器）+ 6 formulas（F1/F2/F3/F5/F9/F10）+ 3 constants（weapon_pool_size/mg_baseline_dps/balance_band_tolerance）
+- `design/gdd/systems-index.md` — 第 3 行状态/链接/依赖 + 第 8/12/13 行依赖修订 + tracker 3/14
 - `design/gdd/arena.md` — 全文译为中文（双语标题保留英文）
 - `design/gdd/coop-input.md` — 全文译为中文（双语标题保留英文）；顺带修正 2 处原文遗留（见 Just Completed）
 - `design/gdd/game-concept.md` — 全文译为中文（双语标题保留英文）；Status 更正为已批准 Approved
-- `design/gdd/systems-index.md` — 全文译为中文（双语标题；系统名/Agent 名/路径保持英文）
 - `production/session-state/active.md` — this file
 
 <details><summary>Files touched 2026-07-22 (GDD session: coop-input + arena)</summary>
@@ -84,3 +89,5 @@
 - `.claude/agents/unity-*-specialist.md` — Version Awareness sections
 - `prototypes/tank-boss-feel-concept/` — `TankBossFeelPrototype.cs`, `SETUP.md`, `REPORT.md`; `prototypes/index.md`
 </details>
+
+<!-- CONSISTENCY-CHECK: 2026-07-30 | GDDs checked: 3 | Conflicts found: 0 | Verdict: PASS -->

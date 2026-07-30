@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-07-22"
+last_updated: "2026-07-29"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -94,7 +94,94 @@ entities: []
 # Attribute fields: value_gold, weight, stackable, category, and any stat
 #   modifiers that another system (e.g., economy, crafting) might reference.
 
-items: []
+items:
+  - name: mg
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 1
+    fire_interval: 0.11
+    projectile_speed: 17
+    range: 25
+    behavior_flags: ""
+    juice_class: medium
+    added: 2026-07-29
+    revised: ""
+  - name: shotgun
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 1
+    fire_interval: 0.50
+    projectile_speed: 13
+    projectiles_per_shot: 4
+    spread_angle: 28
+    range: 12
+    behavior_flags: "spread, falloff"
+    juice_class: heavy
+    added: 2026-07-29
+    revised: ""
+  - name: rail
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 10
+    fire_interval: 1.50
+    projectile_speed: 30
+    range: 40
+    behavior_flags: "pierce"
+    juice_class: heavy
+    added: 2026-07-29
+    revised: ""
+  - name: ricochet
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 2
+    fire_interval: 0.45
+    projectile_speed: 16
+    range: 45
+    behavior_flags: "bounce:3"
+    juice_class: medium
+    added: 2026-07-29
+    revised: ""
+  - name: lob
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 5
+    fire_interval: 0.80
+    projectile_speed: 12
+    range: 18
+    aoe_radius: 3.0
+    behavior_flags: "arc, aoe"
+    juice_class: heavy
+    added: 2026-07-29
+    revised: ""
+  - name: boomerang
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    category: weapon
+    damage: 3
+    fire_interval: 1.00
+    projectile_speed: 14
+    range: 18
+    behavior_flags: "return"
+    juice_class: medium
+    added: 2026-07-29
+    revised: ""
 
 # Example:
 #
@@ -219,6 +306,100 @@ formulas:
       silent clamp."
     added: 2026-07-22
     revised: ""
+  - name: projectile_lifetime
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - range
+      - projectile_speed
+    output_range: [0.9, 2.9]
+    expression: "lifetime = range / projectile_speed"
+    notes: "Theoretical lifetime cap per weapon projectile. Actual life is
+      truncated by Arena outside_despawn (+/-20). Combat checks move, then
+      despawn, then range exhaustion per projectile per frame."
+    added: 2026-07-29
+    revised: ""
+  - name: effective_dps
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - damage
+      - projectiles_per_shot
+      - fire_interval
+      - effective_hit_rate
+    output_range: [0, 12]
+    expression: "effective_dps = damage * projectiles_per_shot * (1 / fire_interval) * effective_hit_rate"
+    notes: "Realistic DPS measure at mid-skill baseline (MG anchor: 4.09 at
+      45% hit rate). Boss AI consumes this for its player-count HP scaling
+      (2P HP request 1500-1800 vs 1P 1000). Hit-rate assumptions per weapon
+      are playtest validation targets."
+    added: 2026-07-29
+    revised: ""
+  - name: shotgun_distance_falloff
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - d
+      - range
+      - FLOOR
+    output_range: [0.3, 1.0]
+    expression: "falloff_mult(d) = 1 - FLOOR * (d / range)"
+    notes: "Per-pellet linear damage falloff, FLOOR default 0.7. Applied by
+      Combat at settlement. d=6, range=12 -> 0.65; point-blank d=0 -> 1.0."
+    added: 2026-07-29
+    revised: ""
+  - name: lob_aoe_falloff
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - r
+      - aoe_radius
+    output_range: [0.5, 1.0]
+    expression: "aoe_mult(r) = 1 - 0.5 * (r / aoe_radius)"
+    notes: "AoE damage falloff from lob impact center; r > aoe_radius -> 0
+      (miss). Applied by Combat at settlement. Center 1.0, edge 0.5."
+    added: 2026-07-29
+    revised: ""
+  - name: balance_band
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - effective_dps
+      - mg_eff_dps
+      - TOL
+    output_range: [0, 1]
+    expression: "in_band = (mg_eff_dps * (1 - TOL) <= effective_dps <= mg_eff_dps * (1 + TOL))"
+    notes: "Pillar 4 no-strictly-better check: all 6 weapons' realistic DPS
+      must fall in [3.27, 4.91] (MG 4.09 +/- 20%) at mid-skill baseline.
+      false -> tuning pass (merge-or-redo review)."
+    added: 2026-07-29
+    revised: ""
+  - name: recoil_displacement
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    variables:
+      - recoil
+      - RECOIL_SCALE
+      - AimDirection
+    output_range: [0, 0.80]
+    expression: "recoil_offset = recoil * RECOIL_SCALE * (-AimDirection)"
+    notes: "Per-shot recoil displacement. RECOIL_SCALE owned by Tank
+      Locomotion GDD; weapons supply only the scalar (0.20-0.80). Consumed
+      before Arena clamp each frame."
+    added: 2026-07-29
+    revised: ""
 
 # Example:
 #
@@ -305,6 +486,33 @@ constants:
     value: "(0, 8)"
     unit: world units (x, y)
     added: 2026-07-22
+    revised: ""
+  - name: weapon_pool_size
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    value: 6
+    unit: weapons (hard cap, Pillar 4)
+    added: 2026-07-29
+    revised: ""
+  - name: mg_baseline_dps
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    value: 4.09
+    unit: dps (realistic, mid-skill baseline)
+    added: 2026-07-29
+    revised: ""
+  - name: balance_band_tolerance
+    status: active
+    source: design/gdd/weapons-arsenal.md
+    referenced_by:
+      - design/gdd/weapons-arsenal.md
+    value: 0.20
+    unit: ratio (band half-width around mg_baseline_dps)
+    added: 2026-07-29
     revised: ""
 
 # Example:

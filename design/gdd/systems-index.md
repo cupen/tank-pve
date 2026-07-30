@@ -39,17 +39,17 @@
 |---|-------------|---------------|-----------------|-------------|---------------------|-------------------|
 | 1 | Co-op Input | Core | MVP | 已设计 Designed（待评审） | [design/gdd/coop-input.md](coop-input.md) | — |
 | 2 | Arena | Core | MVP | 已设计 Designed（待评审） | [design/gdd/arena.md](arena.md) | — |
-| 3 | Weapons Arsenal | Gameplay | MVP | 未开始 Not Started | — | — |
+| 3 | Weapons Arsenal | Gameplay | MVP | 已设计 Designed（待评审） | [design/gdd/weapons-arsenal.md](weapons-arsenal.md) | Co-op Input (soft) |
 | 4 | Tank Locomotion | Core | MVP | 未开始 Not Started | — | Co-op Input, Arena |
 | 5 | Combat & Projectiles | Gameplay | MVP | 未开始 Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input, Arena |
 | 6 | Defensive Shield | Gameplay | MVP | 未开始 Not Started | — | Co-op Input, Tank Locomotion |
 | 7 | Health, Down & Revive | Gameplay | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Co-op Input |
-| 8 | Boss AI | Gameplay | MVP | 未开始 Not Started | — | Arena, Combat & Projectiles, Tank Locomotion |
+| 8 | Boss AI | Gameplay | MVP | 未开始 Not Started | — | Arena, Combat & Projectiles, Tank Locomotion, Weapons Arsenal (soft) |
 | 9 | Dynamic Fit Camera | Core | MVP | 未开始 Not Started | — | Tank Locomotion, Boss AI, Arena |
 | 10 | Loadout & Unlocks | Progression | MVP | 未开始 Not Started | — | Weapons Arsenal |
 | 11 | Run Manager | Meta | MVP | 未开始 Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input |
-| 12 | HUD (inferred) | UI | MVP | 未开始 Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft) |
-| 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI |
+| 12 | HUD (inferred) | UI | MVP | 未开始 Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft), Weapons Arsenal (soft) |
+| 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI, Weapons Arsenal (soft) |
 | 14 | Audio (inferred) | Audio | MVP | 未开始 Not Started | — | Combat & Projectiles, Boss AI, Run Manager |
 | 15 | Online Co-op / Netcode | Core | Vertical Slice | 未开始 Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
 | 16 | Menus & Lobby UX | UI | Vertical Slice | 未开始 Not Started | — | Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input |
@@ -211,10 +211,10 @@ Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
 | 指标 Metric | 数量 Count |
 |-------------|------------|
 | 已识别系统总数 | 21 |
-| 已开始的设计文档 | 2 |
+| 已开始的设计文档 | 3 |
 | 已评审的设计文档 | 0 |
 | 已批准的设计文档 | 0 |
-| 已设计的 MVP 系统 | 2/14 |
+| 已设计的 MVP 系统 | 3/14 |
 | 已设计的 Vertical Slice 系统 | 0/2 |
 
 ---
