@@ -2,12 +2,13 @@
 
 > **状态 Status**：已设计 Designed（待评审 —— 在新会话中运行 `/design-review design/gdd/coop-input.md`）
 > **作者 Author**：cupen + Claude (design-system skill)
-> **最近更新 Last Updated**：2026-07-22
+> **最近更新 Last Updated**：2026-07-30
 > **承载支柱 Implements Pillar**：支柱 1（合作即核心 / Cooperation is the core）；使能支柱 3（精通胜于数值 / Mastery over stats）
+> **修订记录 Amendment**：2026-07-30 —— 应 Weapons Arsenal GDD（③）要求新增 verb `SwitchWeapon`（verb 集、默认绑定、下游契约、依赖、边界情况、验收标准同步）
 
 ## 概述 Overview
 
-Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设备无关的 verb 集（Move、Aim、Fire、Shield、Revive，以及菜单导航）。它承担三项职责：**verb 抽象**——每个游戏动作只定义一次，下游系统（Tank Locomotion、Combat & Projectiles、Defensive Shield、Health/Down & Revive）只消费 verb，无需知道它们来自哪个物理设备；**设备路由**——在所有受支持的配置下，把已连接的设备分配给 Player 1 / Player 2 槽位（具体的配置集合——双手柄还是 keyboard-split（两人分半键盘）——是本 GDD 的核心开放问题，已在详细设计中解决）；以及**加入与冲突规则**——第二名玩家如何进入本地会话、设备争用如何裁定。
+Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设备无关的 verb 集（Move、Aim、Fire、Shield、Revive、SwitchWeapon，以及菜单导航）。它承担三项职责：**verb 抽象**——每个游戏动作只定义一次，下游系统（Tank Locomotion、Combat & Projectiles、Defensive Shield、Health/Down & Revive、Weapons Arsenal）只消费 verb，无需知道它们来自哪个物理设备；**设备路由**——在所有受支持的配置下，把已连接的设备分配给 Player 1 / Player 2 槽位（具体的配置集合——双手柄还是 keyboard-split（两人分半键盘）——是本 GDD 的核心开放问题，已在详细设计中解决）；以及**加入与冲突规则**——第二名玩家如何进入本地会话、设备争用如何裁定。
 
 玩家永远不会直接与 Co-op Input 打交道；它工作正常时是隐形的。没有它，游戏会失去三样东西：下游系统将被迫硬编码设备检查（每新增一种设备配置都要改动四个系统的代码）；KBM 会腐化成二等兜底方案——这是不可接受的，因为 WebGL 的手柄支持并不稳定，按技术偏好 KBM 必须保持完全一等公民的体验；而未来的线上 netcode（Vertical Slice）也将没有干净的输入流可供同步。贯穿本 GDD 每一节的设计约束：**手柄是手感的主要目标；KBM 是同等完整的体验。**
 
@@ -34,6 +35,7 @@ Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设�
 | `Fire` | Button，held + pressed-edge | Combat & Projectiles | 按住 = 连续开火；keyboard-split 中按住同时触发 strafe-lock |
 | `Shield` | Button，pressed-edge | Defensive Shield | 边沿触发的爆发 |
 | `Revive` | Button，held | Health, Down & Revive | 在倒地队友旁按住 |
+| `SwitchWeapon` | Button，pressed-edge | Weapons Arsenal | 交换该玩家的 Active/Stowed 武器（每玩家独立，互不去重） |
 | `Pause` | Button，pressed-edge | Run Manager | 任一玩家都可暂停 |
 | `Navigate` / `Confirm` / `Cancel` | Vector2 / edge / edge | Loadout、Menus (VS) | 未分配设备上的 Confirm = Join |
 | *（隐式）* `Join` | 设备活动事件 | Run Manager | 见加入规则 |
@@ -50,12 +52,12 @@ Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设�
 
 **默认绑定 Default bindings（MVP 固定；rebinding 随 VS 菜单到来）：**
 
-| 方案 Scheme | Move | 瞄准 Aim | Fire（held） | Shield | Revive（held） | Pause |
-|---|---|---|---|---|---|---|
-| KBM | WASD | 鼠标位置 | LMB | RMB | E | Esc |
-| Gamepad | 左摇杆 | 右摇杆 | RT | LT | A / ✕ | Start |
-| KB-left (P1) | WASD | aim-follows-move | Space | Left Shift | E | Esc |
-| KB-right (P2) | 方向键 | aim-follows-move | Enter | Right Shift | `/` | Esc |
+| 方案 Scheme | Move | 瞄准 Aim | Fire（held） | Shield | Revive（held） | SwitchWeapon | Pause |
+|---|---|---|---|---|---|---|---|
+| KBM | WASD | 鼠标位置 | LMB | RMB | E | Q | Esc |
+| Gamepad | 左摇杆 | 右摇杆 | RT | LT | A / ✕ | RB | Start |
+| KB-left (P1) | WASD | aim-follows-move | Space | Left Shift | E | Q | Esc |
+| KB-right (P2) | 方向键 | aim-follows-move | Enter | Right Shift | `/` | `.` | Esc |
 
 *（分半绑定为临时默认值——必须笔记本安全（无小键盘）、避开 OS 保留组合键，并在 2P co-op playtest 中验证。已列为调优旋钮。）*
 
@@ -95,6 +97,7 @@ Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设�
 |---|---|---|---|
 | Tank Locomotion | `Move`、`AimDirection` | 轮询快照 | 每帧 |
 | Combat & Projectiles | `Fire` held + pressed-edge | 轮询 + 事件 | 每帧 |
+| Weapons Arsenal | `SwitchWeapon` pressed-edge；`Fire` held/edge（用于 fire_interval 闸门） | 事件 + 轮询 | 按下时 / 每帧 |
 | Defensive Shield | `Shield` pressed-edge | 事件 | 按下时 |
 | Health, Down & Revive | `Revive` held（按玩家） | 轮询 | 每帧 |
 | Run Manager | `Pause` 边沿；`PlayerJoined` / `PlayerLeft` / `DeviceDisconnected` | 事件 | 发生时 |
@@ -104,6 +107,7 @@ Co-op Input 是基础系统，负责把物理输入设备转换为游戏内设�
 契约保证：(1) verb 按玩家索引；(2) 每帧一份一致的输入快照——同一帧内轮询两次的消费方看到完全相同的值；(3) `AimDirection` 绝不为零向量。
 
 > ✅ **索引修订已落实 Index amendment applied（2026-07-22）**：系统索引中 Run Manager 的 Depends On 现已包含 Co-op Input（它消费 `Pause`/join 事件）。
+> ✅ **修订已落实 Amendment applied（2026-07-30）**：应 Weapons Arsenal GDD（③）要求新增 verb `SwitchWeapon`；本 GDD 的 verb 集、默认绑定、下游契约、依赖、边界情况、验收标准均已同步。系统索引第 3 行 Depends On 已 += Co-op Input（软）。
 
 ## 公式 Formulas
 
@@ -213,6 +217,8 @@ per frame:            StrafeLocked → AimDirection = aimLocked
 - **若同一物理设备试图认领两个槽位**：第二次认领被忽略——一个设备只驱动一个槽位。任何槽位的争用都先到先得。
 - **若两个槽位占满时第三个设备激活**：其输入对玩法无效（仅当有槽位空出时才可导航菜单——无排队、无观战输入）。
 - **若两名玩家在同一帧按下 Pause**：每帧快照会对边沿去重——只触发一次暂停切换，绝不出现暂停+瞬间解除。任何重复的边沿 verb 同规则。
+- **若 SwitchWeapon 与 Fire 的边沿同帧发生**：两者都随帧时间戳投递——Co-op Input 不裁定先后；解析顺序（切换先于 Fire）归 Weapons Arsenal GDD（其边界情况 1）。
+- **若两名玩家同帧各按 SwitchWeapon**：按玩家独立投递，互不去重——`SwitchWeapon` 是按玩家 verb，区别于全局共享的 `Pause`（见上条）。
 - **若 OS 上报 |stick| > 1（方形档圈斜方向）**：在 deadzone 处理之前预钳制到单位长度（F2 `stick_preclamp`）——斜向移动绝不快于正向。
 - **若窗口失去焦点（Alt-Tab、浏览器切标签）**：所有 held verb 在当帧结束前复位为中性——重新聚焦后不会有卡住的 `Fire`/`Revive`。Run Manager 在失焦时自动暂停（暂停规则归它的 GDD；输入复位归本系统）。
 - **若键盘分半中 P2 的手越界按到 P1 的键区**：不存在系统级防护——这是分半键盘的社交/硬件现实，通过选择空间上分离的键簇缓解（WASD+Space/Shift 对 方向键+Enter/RightShift）。
@@ -237,6 +243,7 @@ per frame:            StrafeLocked → AimDirection = aimLocked
 |---|---|---|---|
 | Tank Locomotion | 硬 Hard | `Move`、`AimDirection` | 每帧轮询快照 |
 | Combat & Projectiles | 硬 Hard | `Fire` held + edge | 轮询 + 事件 |
+| Weapons Arsenal | 软 Soft | `SwitchWeapon` 边沿；`Fire` held/edge（fire_interval 闸门） | 事件 + 轮询 |
 | Defensive Shield | 硬 Hard | `Shield` 边沿（+ 供其缓冲策略用的帧时间戳） | 事件 |
 | Health, Down & Revive | 硬 Hard | `Revive` held（按玩家） | 轮询 |
 | Run Manager | 硬 Hard | `Pause` 边沿；`PlayerJoined`/`PlayerLeft`/`DeviceDisconnected` 事件 | 事件 |
@@ -244,7 +251,7 @@ per frame:            StrafeLocked → AimDirection = aimLocked
 | Menus & Lobby UX (VS) | 硬 Hard | `Navigate`、`Confirm`、`Cancel` | 事件 |
 | Online Co-op / Netcode (VS) | 硬 Hard | 完整按玩家 verb 流（序列化接缝，D1–D6 保证形状） | — |
 
-**双向一致性 Bidirectional consistency：** 已对照 `design/gdd/systems-index.md` 验证——Tank Locomotion、Combat、Shield、Health、Netcode 各行均正确列出 Co-op Input。**两行索引已修订（2026-07-22）**：Run Manager 与 Menus & Lobby UX 现已将 Co-op Input 列为依赖。
+**双向一致性 Bidirectional consistency：** 已对照 `design/gdd/systems-index.md` 验证——Tank Locomotion、Combat、Shield、Health、Netcode 各行均正确列出 Co-op Input。**两行索引已修订（2026-07-22）**：Run Manager 与 Menus & Lobby UX 现已将 Co-op Input 列为依赖。**2026-07-30 修订**：Weapons Arsenal（第 3 行）Depends On 已 += Co-op Input（软，`SwitchWeapon`）。
 
 ## 调优旋钮 Tuning Knobs
 
@@ -298,7 +305,7 @@ Co-op Input 不拥有任何渲染——HUD/Menus 负责绘制这些表面——�
 9. **[Automated, frame-stepped capture]** **GIVEN** 任意方案，**WHEN** 瞄准目标变化 ≥45°，**THEN** 逐帧捕获显示新旧方向之间零中间值。
 
 **绑定（Config/Data smoke check）Bindings：**
-10. **GIVEN** 各方案默认表（KBM：WASD/mouse/LMB/RMB/E/Esc · Gamepad：LStick/RStick/RT/LT/A/Start · KB-left：WASD/Space/LShift/E/Esc · KB-right：方向键/Enter/RShift/`/`/Esc），**WHEN** 逐一触发每个绑定，**THEN** 被绑定的 verb——且只有它——触发。*（Shield/Revive 绑反将无法通过此检查。）*
+10. **GIVEN** 各方案默认表（KBM：WASD/mouse/LMB/RMB/E/Q/Esc · Gamepad：LStick/RStick/RT/LT/A/RB/Start · KB-left：WASD/Space/LShift/E/Q/Esc · KB-right：方向键/Enter/RShift/`/`/./Esc），**WHEN** 逐一触发每个绑定，**THEN** 被绑定的 verb——且只有它——触发。*（Shield/Revive/SwitchWeapon 绑反将无法通过此检查。）*
 
 **槽位与加入 Slots & join：**
 11. **GIVEN** 全新启动位于菜单，**WHEN** 两个不同设备先后激活，**THEN** 第一个驱动 P1，第二个认领 P2，且 "P2 joined" 确认 + 槽位指示器可见更新。
@@ -328,6 +335,9 @@ Co-op Input 不拥有任何渲染——HUD/Menus 负责绘制这些表面——�
 
 **性能 Performance：**
 27. **[Automated]** **GIVEN** 低配 PC 与 WebGL 开发构建，**WHEN** 两名玩家在 600 帧内提供最大量同时输入，**THEN** 平均输入处理耗时 ≤ 0.1 ms/帧（p95 ≤ 0.2 ms），以 profiler marker 计量。
+
+**武器切换 Weapon switch（2026-07-30 修订新增）：**
+28. **[Automated]** **GIVEN** 两名玩家同帧各按 `SwitchWeapon`，**WHEN** 边沿投递，**THEN** 两者按玩家独立投递、互不去重——`SwitchWeapon` 是按玩家 verb，区别于全局共享的 `Pause`（见准则 20 的去重语义）。
 
 ## 开放问题 Open Questions
 

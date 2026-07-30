@@ -4,9 +4,10 @@
 
 ## Current Phase
 **Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress **3/14 MVP**. ① Co-op Input ✅ · ② Arena ✅ · ③ Weapons Arsenal ✅ (all Designed, pending review). **Next: ④ Tank Locomotion** via `/design-system tank-locomotion` (S-effort；原型已预先解决探索；拥有 moveSpeed/accel/RECOIL_SCALE/aimOrigin/velocity 模型). Remaining: ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
-**⚠️ 待定修订**：Co-op Input GDD 需新增 `SwitchWeapon` verb（pressed-edge）+ 5 种配置默认绑定（Weapons Arsenal ③ 要求；Combat ⑤ 设计之前完成）。
+**✅ 待定修订已落实（2026-07-30）**：Co-op Input GDD 已新增 `SwitchWeapon` verb（pressed-edge）+ 5 种配置默认绑定（KBM: Q · Gamepad: RB · KB-left: Q · KB-right: `.`）；Weapons Arsenal GDD 三处"需修订"措辞同步更正为已落实。
 
 ## Just Completed
+- **Co-op Input 修订（2026-07-30）** → 应 Weapons Arsenal ③ 要求新增 verb `SwitchWeapon`（pressed-edge，按玩家独立、互不去重）+ 5 配置默认绑定（KBM: Q · Gamepad: RB · KB-left: Q · KB-right: `.`）。同步：verb 集/绑定表/下游契约/依赖/边界情况（+2）/验收标准（准则 10 更新 + 新增准则 28）。Weapons Arsenal GDD 三处"需修订"措辞更正为已落实；其开放问题该行标记完成。一致性维持（SwitchWeapon 非 registry 实体，无冲突）。
 - **`/design-system weapons-arsenal` (2026-07-28→29, lean) → GDD complete** — 6 件阵容（MG/Shotgun/Rail/Ricochet/Lob/Boomerang）全字段数据表；自由切换（新 verb `SwitchWeapon`，切换不重置 fire_interval 防刷爆发）；无限弹药；MG damage=1（带心 4.09 DPS）；6 件现实 DPS 全落 ±20% 带 [3.27, 4.91]；**跨系统请求：Boss AI 2P HP = 1500–1800**；33 条验收标准（13–18 行为结算类标 depends-on-Combat 不阻塞，Combat GDD 继承）。systems-designer 已咨询（D 节数值），qa-lead 已咨询（H 节 PASS-WITH-ADDITIONS 全部纳入）。Registry: 6 items + 6 formulas + 3 constants。Index: 第 3 行 + 4 行依赖修订（8/12/13 += Weapons Arsenal (soft)；3 += Co-op Input (soft)），tracker 3/14。CD-GDD-ALIGN skipped (lean)。
 - **文档中文化 4/4 ✅ 队列完成**（2026-07-28）→ `design/gdd/arena.md` 已译为中文（双语标题；常量名/锚点名/系统名/GWT 与 [Automated] 标记保持英文；数值与派生事实原样保留）。四份既有文档全部中文化完毕。
 - **文档中文化 3/4**（2026-07-28）→ `design/gdd/coop-input.md` 已译为中文（双语标题；verb/系统名/变量名/配置名/GIVEN-WHEN-THEN 与 [Automated] 标记保持英文）。顺带修正 2 处原文遗留：Tuning Knobs 悬空引用 "Section C" → 核心规则一节；UI Requirements "four required prompts" 与表中 5 行不符 → 改为计数中性表述。
@@ -58,7 +59,8 @@
 - Co-op (2P) validation: **DEFERRED per user (2026-07-15)** → vertical slice / end; tracked in concept doc Open Questions, not a blocker
 
 ## Files Touched This Session (2026-07-28)
-- `design/gdd/weapons-arsenal.md` — Weapons Arsenal GDD（新建，全部 11 节完成；Status: 已设计 Designed 待评审）
+- `design/gdd/coop-input.md` — 修订：新增 `SwitchWeapon` verb + 绑定 + 契约 + 边界 + 验收（2026-07-30）
+- `design/gdd/weapons-arsenal.md` — Weapons Arsenal GDD（新建，全部 11 节完成；Status: 已设计 Designed 待评审）+ 三处"需修订"措辞更正（2026-07-30）
 - `design/registry/entities.yaml` — +6 items（6 武器）+ 6 formulas（F1/F2/F3/F5/F9/F10）+ 3 constants（weapon_pool_size/mg_baseline_dps/balance_band_tolerance）
 - `design/gdd/systems-index.md` — 第 3 行状态/链接/依赖 + 第 8/12/13 行依赖修订 + tracker 3/14
 - `design/gdd/arena.md` — 全文译为中文（双语标题保留英文）

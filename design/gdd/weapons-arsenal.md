@@ -65,7 +65,7 @@
 ### 与其他系统的交互 Interactions with Other Systems
 
 **上游 Upstream：**
-- **Co-op Input（软，需修订）**：消费 `Fire`（held + pressed-edge）与**新增 verb `SwitchWeapon`**（Button, pressed-edge）。⚠️ 本 GDD 要求修订 Co-op Input：verb 集 + `SwitchWeapon`，5 种配置各增默认绑定（键位由 Co-op Input GDD 拥有与验证）。
+- **Co-op Input（软）**：消费 `Fire`（held + pressed-edge）与 verb `SwitchWeapon`（Button, pressed-edge）。✅ Co-op Input GDD 已修订（2026-07-30）：verb 集 + `SwitchWeapon`，5 种配置默认绑定（KBM: Q · Gamepad: RB · KB-left: Q · KB-right: `.`；键位由 Co-op Input GDD 拥有与验证）。
 
 **下游契约 Downstream contract：**
 
@@ -78,7 +78,7 @@
 
 契约保证：(1) 武器定义在局内**不可变**——无升级、无 buff、无 RNG；(2) 同一 `weapon_id` 在全系统指向同一份数据；(3) 数值调整只经调优流程修改定义本身，序列化与存档只存 `weapon_id`。
 
-> ⚠️ **待办索引修订**：系统索引第 3 行 Depends On 需 += Co-op Input（软，`SwitchWeapon` verb）。
+> ✅ **索引修订已落实（2026-07-29）**：系统索引第 3 行 Depends On 已 += Co-op Input（软，`SwitchWeapon` verb）。
 
 ## 公式 Formulas
 
@@ -274,7 +274,7 @@
 
 | 依赖 Dependency | 硬/软 Hard/Soft | 接口 Interface | 备注 Notes |
 |---|---|---|---|
-| Co-op Input | 软 Soft | `Fire`（held + pressed-edge）；`SwitchWeapon`（pressed-edge，**新增 verb——需修订 Co-op Input**） | 武器定义本身完整自足；无 `SwitchWeapon` 时双武器仅无法局中切换。5 种配置的绑定键位由 Co-op Input GDD 拥有与验证 |
+| Co-op Input | 软 Soft | `Fire`（held + pressed-edge）；`SwitchWeapon`（pressed-edge，Co-op Input 已于 2026-07-30 修订纳入） | 武器定义本身完整自足；无 `SwitchWeapon` 时双武器仅无法局中切换。5 种配置的绑定键位由 Co-op Input GDD 拥有与验证 |
 
 **下游（什么需要本系统）Downstream (what needs this system)：**
 
@@ -391,7 +391,7 @@
 | `r_boss` 确认（`target_footprint` ≈ 4 依赖临时值 2.0；影响 F4 与 Shotgun 测算） | Boss AI GDD（#8） | Boss AI 撰写时 |
 | 2P boss HP 请求落地（1500–1800；1P 保持 1000） | Boss AI GDD（#8）——其玩家数缩放 hook | Boss AI 撰写时 |
 | `RECOIL_SCALE` 换算系数 | Tank Locomotion GDD（#4） | Tank Locomotion 撰写时 |
-| `SwitchWeapon` verb 与 5 种配置的默认绑定（修订 Co-op Input GDD） | Co-op Input GDD 修订 | Combat GDD（⑤）设计之前 |
+| ~~`SwitchWeapon` verb 与 5 种配置的默认绑定（修订 Co-op Input GDD）~~ ✅ 2026-07-30 | ~~Co-op Input GDD 修订~~ → 已落实 | ~~Combat GDD（⑤）设计之前~~ → 已完成 |
 | 均衡测算工具是否实现（决定 F4/F6/F7/F8 能否进入自动化门禁） | `/create-architecture` → tools-programmer | 架构期 |
 | Playtest 三指标验证（MG 命中率 / Shotgun 贴脸频率 / Ricochet 分布） | 2P co-op playtest（已推迟的验证里程碑） | Vertical Slice 之前 |
 | 武器图标 + 主色视觉语言（6 件，loadout/HUD/弹体统一） | `/art-bible` → `/asset-spec` | art bible 批准时 |
