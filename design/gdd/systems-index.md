@@ -1,8 +1,9 @@
 # 系统索引 Systems Index：双坦合击 / Two-Tank Strike
 
 > **状态 Status**：草案 Draft（用户已通过 `/map-systems` 批准；正式的总监签核可经 `/gate-check systems-design` 进行）
+> **概念扩展 Concept Expansion（2026-07-31）**：概念从"纯 boss-rush"扩展为"D4 式 overworld 探索 + 地下层 boss-rush"——+4 新 MVP 系统（Overworld World / World Enemies / Dungeon Generation / Dungeon Descent）、既有系统重新映射、MVP 重构、加支柱 5。详见 `game-concept.md`。
 > **创建 Created**：2026-07-21
-> **最近更新 Last Updated**：2026-07-22
+> **最近更新 Last Updated**：2026-07-31
 > **来源概念 Source Concept**：design/gdd/game-concept.md
 > **原型参考 Prototype Reference**：prototypes/tank-boss-feel-concept/REPORT.md（结论：PROCEED）
 
@@ -40,24 +41,36 @@
 | 1 | Co-op Input | Core | MVP | 已设计 Designed（待评审） | [design/gdd/coop-input.md](coop-input.md) | — |
 | 2 | Arena | Core | MVP | 已设计 Designed（待评审） | [design/gdd/arena.md](arena.md) | — |
 | 3 | Weapons Arsenal | Gameplay | MVP | 已设计 Designed（待评审） | [design/gdd/weapons-arsenal.md](weapons-arsenal.md) | Co-op Input (soft) |
-| 4 | Tank Locomotion | Core | MVP | 未开始 Not Started | — | Co-op Input, Arena |
+| 4 | Tank Locomotion | Core | MVP | 已设计 Designed（待评审） | [design/gdd/tank-locomotion.md](tank-locomotion.md) | Co-op Input, Arena |
 | 5 | Combat & Projectiles | Gameplay | MVP | 未开始 Not Started | — | Weapons Arsenal, Tank Locomotion, Co-op Input, Arena |
 | 6 | Defensive Shield | Gameplay | MVP | 未开始 Not Started | — | Co-op Input, Tank Locomotion |
 | 7 | Health, Down & Revive | Gameplay | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Co-op Input |
 | 8 | Boss AI | Gameplay | MVP | 未开始 Not Started | — | Arena, Combat & Projectiles, Tank Locomotion, Weapons Arsenal (soft) |
 | 9 | Dynamic Fit Camera | Core | MVP | 未开始 Not Started | — | Tank Locomotion, Boss AI, Arena |
 | 10 | Loadout & Unlocks | Progression | MVP | 未开始 Not Started | — | Weapons Arsenal |
-| 11 | Run Manager | Meta | MVP | 未开始 Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input |
+| 11 | Run Manager | Meta | MVP | 未开始 Not Started | — | Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena, Co-op Input, Tank Locomotion |
 | 12 | HUD (inferred) | UI | MVP | 未开始 Not Started | — | Health/Down/Revive, Defensive Shield, Boss AI, Run Manager, Arena (soft), Weapons Arsenal (soft) |
 | 13 | Juice / Game-Feel Feedback (inferred) | Feedback | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Defensive Shield, Boss AI, Weapons Arsenal (soft) |
 | 14 | Audio (inferred) | Audio | MVP | 未开始 Not Started | — | Combat & Projectiles, Boss AI, Run Manager |
-| 15 | Online Co-op / Netcode | Core | Vertical Slice | 未开始 Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
-| 16 | Menus & Lobby UX | UI | Vertical Slice | 未开始 Not Started | — | Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input |
-| 17 | Solo-Scaled 1P Mode | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Run Manager |
-| 18 | Difficulty Modes | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Combat & Projectiles |
-| 19 | Boss Variants / Ladder | Gameplay | Alpha → Full Vision | 未开始 Not Started | — | Boss AI, Run Manager |
-| 20 | Meta-Progression | Progression | Full Vision | 未开始 Not Started | — | Loadout & Unlocks |
-| 21 | PvP | Gameplay | Full Vision | 未开始 Not Started | — | Online Co-op / Netcode, Combat & Projectiles, Weapons Arsenal |
+| 15 | **Overworld World**（新增 2026-07-31）| Core | MVP | 未开始 Not Started | — | Tank Locomotion, Dynamic Fit Camera, Run Manager |
+| 16 | **World Enemies / Encounters**（新增 2026-07-31）| Gameplay | MVP | 未开始 Not Started | — | Combat & Projectiles, Tank Locomotion, Overworld World |
+| 17 | **Dungeon Generation**（新增 2026-07-31）| Core | MVP | 未开始 Not Started | — | Combat & Projectiles, Weapons Arsenal（房间/敌人数据）|
+| 18 | **Dungeon Descent**（新增 2026-07-31）| Meta | MVP | 未开始 Not Started | — | Run Manager, Arena, Tank Locomotion, Dungeon Generation |
+| 19 | Online Co-op / Netcode | Core | Vertical Slice | 未开始 Not Started | — | Co-op Input, Combat & Projectiles, Health/Down/Revive, Boss AI |
+| 20 | Menus & Lobby UX | UI | Vertical Slice | 未开始 Not Started | — | Run Manager, Loadout & Unlocks, Online Co-op / Netcode, Co-op Input |
+| 21 | Solo-Scaled 1P Mode | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Run Manager |
+| 22 | Difficulty Modes | Gameplay | Alpha | 未开始 Not Started | — | Boss AI, Combat & Projectiles |
+| 23 | Boss Variants / Ladder | Gameplay | Alpha → Full Vision | 未开始 Not Started | — | Boss AI, Run Manager |
+| 24 | Meta-Progression | Progression | Full Vision | 未开始 Not Started | — | Loadout & Unlocks |
+| 25 | PvP | Gameplay | Full Vision | 未开始 Not Started | — | Online Co-op / Netcode, Combat & Projectiles, Weapons Arsenal |
+
+> **📌 概念扩展重新映射（2026-07-31）**：概念从"纯 boss-rush"扩展为"D4 式 overworld 探索 + 地下层 boss-rush"（详见 `game-concept.md`）。既有系统的角色更新——
+> **Arena**（#2）：现亦作"地下层房间 + boss 场"（不只是孤立竞技场；half-extent-16 clamp 泛化为 per-room/per-arena 边界）；
+> **Tank Locomotion**（#4）：两层都开车（overworld + 地下层房户），clamp 按场景换；
+> **Combat & Projectiles**（#5）：敌人 = 世界敌人 + 地下层敌人 + boss 三类；
+> **Run Manager**（#11）：跨层 run 状态（overworld 探索进度持久 + 地下层 roguelite 重试）；
+> **Dynamic Fit Camera**（#9）：overworld 取景 + 地下层 boss 战取景。
+> 4 份既有 GDD 正文暂不改——待各自修订/扩展时落实上述映射。
 
 > **📌 UX 标记 — Co-op Input（第 1 行）**：该系统会贡献 UI 界面（加入提示、槽位-设备指示器、
 > 重连提示、分方案的操作提示）。进入 Pre-Production 后，先为这些界面运行 `/ux-design`
@@ -128,7 +141,11 @@ Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
    max 18 / margin 3.5；扩展到 2P 取景。）
 3. **Loadout & Unlocks** —— 依赖于：Weapons Arsenal。拥有解锁持久化（并入的存档职责）。
 4. **Run Manager** —— 依赖于：Health/Down/Revive, Boss AI, Loadout & Unlocks, Arena,
-   Co-op Input。Run 状态机：loadout → 竞技场 → 胜/负 → 即时重试。
+   Co-op Input, Tank Locomotion（放置/重置/暂停 tick/dt 钳制——待入项，Run Manager 未设计）。Run 状态机：**overworld 探索 → 地下层下探 → 楼层末 boss → 胜/负 → 地下层 roguelite 重试 / overworld 进度持久**（2026-07-31 概念扩展：跨层 run 状态）。
+5. **Overworld World**（新 2026-07-31）—— 依赖于：Tank Locomotion, Dynamic Fit Camera, Run Manager。Diablo4 式 bounded 手工开放区域，可驾驶探索；世界敌人、POI（资源/事件/营地）、地下层入口；overworld 探索进度跨地下层重试持久。
+6. **Dungeon Generation**（新 2026-07-31）—— 依赖于：Combat & Projectiles, Weapons Arsenal（房间/敌人数据）。procgen 地下层房间布局 + 自然连接 + 楼层；roguelite 重试时重新生成。
+7. **World Enemies / Encounters**（新 2026-07-31）—— 依赖于：Combat & Projectiles, Tank Locomotion, Overworld World。overworld 巡逻/遭遇敌人，守可学 telegraph（P2 扩展到 boss 之外）。
+8. **Dungeon Descent**（新 2026-07-31）—— 依赖于：Run Manager, Arena, Tank Locomotion, Dungeon Generation。overworld↔地下层转场（入口下探、房间间开车、楼层电梯、出口回升）、地下层级 roguelite 重试逻辑。
 
 ### 表现层 Presentation Layer（依赖特性层）
 
@@ -178,6 +195,10 @@ Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
 | 12 | HUD | MVP | Presentation | game-designer, ux-designer | M |
 | 13 | Juice / Game-Feel Feedback | MVP | Presentation | game-designer, sound-designer（SFX 规格重叠） | M |
 | 14 | Audio | MVP | Presentation | audio-director, sound-designer | M |
+| 15 | Overworld World（新 2026-07-31）| MVP | Core | game-designer | M（overworld 探索乐趣未验证——需 prototype） |
+| 16 | Dungeon Generation（新 2026-07-31）| MVP | Core | game-designer, systems-designer | M（procgen 未验证——需 prototype） |
+| 17 | World Enemies / Encounters（新 2026-07-31）| MVP | Gameplay | game-designer | S–M（世界敌人 telegraph 公平性，P2 扩展） |
+| 18 | Dungeon Descent（新 2026-07-31）| MVP | Meta | game-designer | S |
 
 *（工作量：S = 1 个会话，M = 2–3 个会话，L = 4+ 个会话。MVP 之后的系统在 MVP 层级
 推进或完成后，经 `/map-systems next` 再行设计。）*
@@ -203,6 +224,9 @@ Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
 | Combat & Projectiles | 技术 | 弹幕密集的 2D 不做对象池会卡顿（原型教训）；高射速引发 hit-stop 刷屏 | 从第一天起做对象池；hit-stop 限频 0.3s；两者都写进 GDD 验收标准 |
 | Online Co-op / Netcode | 技术 | WebGL 禁用原始 UDP——需要 WebRTC/WebSocket 传输；netcode 模型未定；80ms 下的手感未验证 | 排在 MVP 之后；模型 ADR 在 `/create-architecture`；候选：Photon Fusion 或 NGO + WebSocket 适配器 |
 | Juice / Game-Feel Feedback | 设计 | 概念文档把游戏手感列为成败攸关的风险 | 原型结论 PROCEED；在 GDD 中固化已验证数值（震屏、hit-stop、火花） |
+| Overworld World（新）| 设计 | overworld 探索乐趣未验证（原型只验证 boss-rush）；探索变走廊填充违反 P5 | 小型 prototype 验证探索乐趣；每岔路给回报（P5 检验）|
+| Dungeon Generation（新）| 技术+设计 | procgen 房间质量/连接自然度/难度可控性未验证 | prototype 生成器；房间布局规则 + 验收标准 |
+| World Enemies（新）| 设计 | 世界敌人 telegraph 公平性（P2 扩展到 boss 之外）| 世界敌人 GDD 守 P2；telegraph 验收 |
 
 ---
 
@@ -210,11 +234,11 @@ Persistence 按 2026-07-21 的决定并入 Loadout & Unlocks。）*
 
 | 指标 Metric | 数量 Count |
 |-------------|------------|
-| 已识别系统总数 | 21 |
-| 已开始的设计文档 | 3 |
+| 已识别系统总数 | 25 |
+| 已开始的设计文档 | 4 |
 | 已评审的设计文档 | 0 |
 | 已批准的设计文档 | 0 |
-| 已设计的 MVP 系统 | 3/14 |
+| 已设计的 MVP 系统 | 4/18 |
 | 已设计的 Vertical Slice 系统 | 0/2 |
 
 ---

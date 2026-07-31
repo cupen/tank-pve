@@ -1,12 +1,14 @@
 # Session State
 
-*Last updated: 2026-07-28*
+*Last updated: 2026-07-31*
 
 ## Current Phase
-**Systems Design** — Systems index: 21 systems (14 MVP / 2 VS / 3 Alpha / 3 Full Vision), progress **3/14 MVP**. ① Co-op Input ✅ · ② Arena ✅ · ③ Weapons Arsenal ✅ (all Designed, pending review). **Next: ④ Tank Locomotion** via `/design-system tank-locomotion` (S-effort；原型已预先解决探索；拥有 moveSpeed/accel/RECOIL_SCALE/aimOrigin/velocity 模型). Remaining: ④ Tank Locomotion → ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio.
+**Systems Design** — Systems index: 25 systems (18 MVP / 2 VS / 3 Alpha / 2 Full Vision), progress **4/18 MVP**（2026-07-31 概念扩展：+4 新 MVP 系统——Overworld World / World Enemies / Dungeon Generation / Dungeon Descent；MVP 重构为"1 overworld 区域 + 1 地下层 + 1 三阶段 boss"；详见 game-concept.md）. ① Co-op Input ✅ · ② Arena ✅ · ③ Weapons Arsenal ✅ · ④ Tank Locomotion ✅ (all Designed, pending review). **Next: ⑤ Combat & Projectiles** via `/design-system tank-locomotion` (lean, S-effort) — `design/gdd/tank-locomotion.md` GDD 完成（全部 11 节写入，2026-07-31）。已定：恒定加速度闭式积分（非 Euler，1e-4 契约）· 对称减速 · 实体推开 · 速度冲量消费 F10 · `r=0.5` · `RECOIL_SCALE=6`（安全 [4,8]）· `aimOrigin`=坦克中心 · 求值顺序 D7。systems-designer 已咨询（D 节）。Phase 5 完成（registry +3 常量 +4 referenced_by + recoil_displacement output_range [0,0.80]→[1.2,4.8] 修正；Index row 4 + row 11 + tracker 4/14；CD-GDD-ALIGN skipped lean）。Remaining: ⑤ Combat → ⑥ Shield → ⑦ Health/Revive → ⑧ Boss AI → ⑨ Camera → ⑩ Loadout → ⑪ Run Manager → 〔新〕Overworld World → Dungeon Generation → World Enemies → Dungeon Descent → ⑫ HUD → ⑬ Juice → ⑭ Audio.
 **✅ 待定修订已落实（2026-07-30）**：Co-op Input GDD 已新增 `SwitchWeapon` verb（pressed-edge）+ 5 种配置默认绑定（KBM: Q · Gamepad: RB · KB-left: Q · KB-right: `.`）；Weapons Arsenal GDD 三处"需修订"措辞同步更正为已落实。
 
 ## Just Completed
+- **概念扩展 brainstorm（2026-07-31）→ game-concept.md 修订 + systems-index 扩展** —— 概念从"纯 boss-rush"扩展为"D4 式 overworld 探索 + 地下层 boss-rush"：结构=drivable 开放区域 overworld + 实例化 procgen 地下层（房间序列开车穿过，楼层末 boss）；boss-rush 搬进地下层作高潮；反支柱"NOT 探索"→"NOT BotW 式无缝无限开放世界，但 bounded 手工开放区域 overworld（D4 式）+ 地下层结构化房间序列 OK"；MVP 重构=1 overworld 区域+1 地下层+1 三阶段 boss（timeline 4-8 周→2-4 月）；重试=地下层级 roguelite（死→重开地下层房间 re-procgen，overworld 进度持久，Hades/Gungeon 式）；加**支柱 5 世界值得探索**（每个探索行为有实在回报，非填充）；Discovery 美学 6→3；Explorers 升共同主要。新增 4 MVP 系统 + 既有重新映射（Arena→地下层房+boss 场；Tank Loco→两层开车；Combat→世界+地下层+boss 敌人；Run Manager→跨层 run；Camera→两层取景）。tracker 4/14→4/18，总 21→25。未验证风险：overworld 探索乐趣 / 地下层 procgen / 世界敌人 telegraph——各自需 prototype。
+- **`/design-system tank-locomotion` (2026-07-31, lean, S-effort) → GDD complete** — 11 节全写入（A–K）。恒定加速度闭式积分 F1（非 Euler，1e-4 契约，30/60/120 Hz 一致）· 对称减速（0→满速 0.15s / 反转 0.30s）· 求值顺序 D7（相机→输入→收敛→recoil→积分→坦克-坦克→clamp→aimOrigin）· aimOrigin=本帧最终位置（D5/D7 契约）· 速度冲量消费 F10（RECOIL_SCALE=6，安全 [4,8]；MG 1.5/Rail 4.8 u/s；向后开火 13.8 尖峰有意涌现）· r=0.5（确认 arena/weapons-arsenal 临时值）· 坦克-坦克等量反向推开（无传递无伤害，2-pass 迭代）。states: Controllable/Suppressed（倒地 aimOrigin 冻结）。39 条验收标准（qa-lead PASS-WITH-ADDITIONS 全部纳入；含 dt 异常/NaN/spawn 断言等跨系统契约测试）。Registry: +3 常量（recoil_scale/move_speed/player_collision_radius）+ 4 referenced_by + recoil_displacement output_range [0,0.80]→[1.2,4.8] 修正。Index: row 4 + row 11（Run Manager += Tank Loco）+ tracker 4/14。开放问题: r/RECOIL_SCALE 已落实；Rigidbody kinematic ADR / dt_max / Combat per-shot / netcode 模型 / hull 平滑常数 / 倒地可推 playtest 待决。
 - **Co-op Input 修订（2026-07-30）** → 应 Weapons Arsenal ③ 要求新增 verb `SwitchWeapon`（pressed-edge，按玩家独立、互不去重）+ 5 配置默认绑定（KBM: Q · Gamepad: RB · KB-left: Q · KB-right: `.`）。同步：verb 集/绑定表/下游契约/依赖/边界情况（+2）/验收标准（准则 10 更新 + 新增准则 28）。Weapons Arsenal GDD 三处"需修订"措辞更正为已落实；其开放问题该行标记完成。一致性维持（SwitchWeapon 非 registry 实体，无冲突）。
 - **`/design-system weapons-arsenal` (2026-07-28→29, lean) → GDD complete** — 6 件阵容（MG/Shotgun/Rail/Ricochet/Lob/Boomerang）全字段数据表；自由切换（新 verb `SwitchWeapon`，切换不重置 fire_interval 防刷爆发）；无限弹药；MG damage=1（带心 4.09 DPS）；6 件现实 DPS 全落 ±20% 带 [3.27, 4.91]；**跨系统请求：Boss AI 2P HP = 1500–1800**；33 条验收标准（13–18 行为结算类标 depends-on-Combat 不阻塞，Combat GDD 继承）。systems-designer 已咨询（D 节数值），qa-lead 已咨询（H 节 PASS-WITH-ADDITIONS 全部纳入）。Registry: 6 items + 6 formulas + 3 constants。Index: 第 3 行 + 4 行依赖修订（8/12/13 += Weapons Arsenal (soft)；3 += Co-op Input (soft)），tracker 3/14。CD-GDD-ALIGN skipped (lean)。
 - **文档中文化 4/4 ✅ 队列完成**（2026-07-28）→ `design/gdd/arena.md` 已译为中文（双语标题；常量名/锚点名/系统名/GWT 与 [Automated] 标记保持英文；数值与派生事实原样保留）。四份既有文档全部中文化完毕。
@@ -44,10 +46,11 @@
 2. 公平可学 / Fair, learnable telegraphs
 3. 精通胜于数值 / Mastery over stats
 4. 小而锋利的武器池 / Small, sharp arsenal
+5. 世界值得探索 / The world rewards curiosity（2026-07-31 概念扩展新增——每个探索行为有实在回报，非填充；探索产出是选项不是数值，守 P3）
 
 ## Next Steps (design order from systems index)
 1. ✅ `/setup-engine` → ✅ `/prototype tank-boss-feel` (PROCEED) → ✅ `/design-review` concept (APPROVED) → ✅ `/map-systems` (index written)
-2. `/design-system coop-input` ← **NEXT** (design order: ① Co-op Input → ② Arena → ③ Weapons Arsenal → ④ Tank Locomotion → ⑤ Combat & Projectiles → ⑥ Shield → ⑦ Health/Revive → ⑧ **Boss AI (L, top risk)** → ⑨ Camera → ⑩ Loadout & Unlocks → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio)
+2. `/design-system combat` ← **NEXT** (design order: ~~① Co-op Input~~ ✅ → ~~② Arena~~ ✅ → ~~③ Weapons Arsenal~~ ✅ → ~~④ Tank Locomotion~~ ✅ → ⑤ Combat & Projectiles → ⑥ Shield → ⑦ Health/Revive → ⑧ **Boss AI (L, top risk)** → ⑨ Camera → ⑩ Loadout & Unlocks → ⑪ Run Manager → ⑫ HUD → ⑬ Juice → ⑭ Audio)
 3. `/art-bible` (can run any time; visual identity seed already in concept)
 4. (Optional) `/gate-check systems-design` — formal CD/TD sign-off on the system set
 5. Later: `/create-architecture` (netcode-model ADR; **event-driven damage flow** is a recorded requirement) → `/architecture-decision` ×N → `/architecture-review` → `/vertical-slice`
@@ -58,7 +61,24 @@
 - Co-op input scheme: 2 gamepads vs keyboard-split → Co-op Input GDD (first in design order)
 - Co-op (2P) validation: **DEFERRED per user (2026-07-15)** → vertical slice / end; tracked in concept doc Open Questions, not a blocker
 
-## Files Touched This Session (2026-07-28)
+## Files Touched This Session
+
+<details><summary>Files touched 2026-07-31 (tank-locomotion GDD session)</summary>
+
+- `design/gdd/tank-locomotion.md` — Tank Locomotion GDD（新建，全部 11 节完成；Status: 已设计 待评审）
+- `design/registry/entities.yaml` — +3 常量（recoil_scale/move_speed/player_collision_radius）+ 4 referenced_by（move_binary/aim_gate/mouse_aim_direction/clamp_to_bounds += tank-locomotion）+ recoil_displacement output_range [0,0.80]→[1.2,4.8] + revised + last_updated
+- `design/gdd/systems-index.md` — row 4 状态/链接 + row 11 Run Manager += Tank Locomotion + tracker 4/14 + Last Updated + 依赖图散文
+- `production/session-state/active.md` — this file
+</details>
+
+<details><summary>Files touched 2026-07-31 (concept-expansion brainstorm session)</summary>
+
+- `design/gdd/game-concept.md` — 概念扩展重写（电梯演讲/核心身份/幻想/卖点/MDA/动机/core loop/支柱+反支柱/MVP/范围层级/风险/技术/参考/next steps；+支柱 5；反支柱修订；MVP 重构；timeline 4-8 周→2-4 月）
+- `design/gdd/systems-index.md` — +4 新 MVP 系统（Overworld World/World Enemies/Dungeon Generation/Dungeon Descent）+ 既有重新映射注记 + 依赖图 + 设计顺序 + 高风险表 + tracker（4/14→4/18，21→25）+ 状态头概念扩展注
+- `production/session-state/active.md` — this file
+</details>
+
+## Files Touched (2026-07-28)
 - `design/gdd/coop-input.md` — 修订：新增 `SwitchWeapon` verb + 绑定 + 契约 + 边界 + 验收（2026-07-30）
 - `design/gdd/weapons-arsenal.md` — Weapons Arsenal GDD（新建，全部 11 节完成；Status: 已设计 Designed 待评审）+ 三处"需修订"措辞更正（2026-07-30）
 - `design/registry/entities.yaml` — +6 items（6 武器）+ 6 formulas（F1/F2/F3/F5/F9/F10）+ 3 constants（weapon_pool_size/mg_baseline_dps/balance_band_tolerance）
@@ -93,3 +113,4 @@
 </details>
 
 <!-- CONSISTENCY-CHECK: 2026-07-30 | GDDs checked: 3 | Conflicts found: 0 | Verdict: PASS -->
+<!-- CONSISTENCY-CHECK: 2026-07-31 | GDDs checked: 4 (tank-locomotion added) | Conflicts found: 0 blocking (1 minor non-blocking recoil_displacement range expression; 2 stale open-question rows) | Verdict: PASS -->

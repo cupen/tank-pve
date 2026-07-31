@@ -238,7 +238,7 @@
 
 | 问题 Question | 负责人 Owner | 目标 Target |
 |---|---|---|
-| 玩家碰撞半径确认（临时 0.5） | Tank Locomotion GDD（#4） | Tank Locomotion 撰写时 |
+| ~~玩家碰撞半径确认（临时 0.5）~~ ✅ 2026-07-31 | ~~Tank Locomotion GDD（#4）~~ → 已落实 | ~~Tank Locomotion 撰写时~~ → 已完成（r=0.5，规则 5/F3） |
 | Boss 碰撞半径（假定 ~2.0——驱动其 clamp 与 pattern 触及范围） | Boss AI GDD（#8） | Boss AI 撰写时 |
 | 最终墙体/地面处理——配色、网格密度、阶段染色钩子 | `/art-bible` → 更新本节 | art bible 批准时 |
 | 边距带 despawn VFX——熄灭还是撞击闪光 | Juice / Game-Feel GDD（#13） | Juice GDD 撰写时 |

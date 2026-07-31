@@ -220,7 +220,7 @@
 | 后坐标量 | `recoil` | float | 0.20–0.80（逐武器） | 武器字段；每发 kick 强度 |
 | 换算系数 | `RECOIL_SCALE` | float | **归 Tank Locomotion 所有** | 后坐→位移换算，本系统不拥有 |
 
-**输出范围 Output range：** 位移向量，模长 [0, 0.80 × RECOIL_SCALE]。强度排序（设计意图）：Ricochet 0.20 < MG 0.25 < Boomerang 0.30 < Lob 0.40 < Shotgun 0.50 < Rail 0.80。
+**输出范围 Output range：** 位移向量，模长 [0.20 × RECOIL_SCALE, 0.80 × RECOIL_SCALE] = [1.2, 4.8]（实际阵容，RECOIL_SCALE=6；理论下限 0）。强度排序（设计意图）：Ricochet 0.20 < MG 0.25 < Boomerang 0.30 < Lob 0.40 < Shotgun 0.50 < Rail 0.80。
 **示例 Example：** Rail 朝东开火 → recoil_offset = (−0.80 × RECOIL_SCALE, 0)，Tank Locomotion 在 Arena clamp 之前消费。
 
 ### 武器数据表 Weapon Data（命名常量——全系统单一事实源）
@@ -390,7 +390,7 @@
 |---|---|---|
 | `r_boss` 确认（`target_footprint` ≈ 4 依赖临时值 2.0；影响 F4 与 Shotgun 测算） | Boss AI GDD（#8） | Boss AI 撰写时 |
 | 2P boss HP 请求落地（1500–1800；1P 保持 1000） | Boss AI GDD（#8）——其玩家数缩放 hook | Boss AI 撰写时 |
-| `RECOIL_SCALE` 换算系数 | Tank Locomotion GDD（#4） | Tank Locomotion 撰写时 |
+| ~~`RECOIL_SCALE` 换算系数~~ ✅ 2026-07-31 | ~~Tank Locomotion GDD（#4）~~ → 已落实 | ~~Tank Locomotion 撰写时~~ → 已完成（=6，F2/调优节） |
 | ~~`SwitchWeapon` verb 与 5 种配置的默认绑定（修订 Co-op Input GDD）~~ ✅ 2026-07-30 | ~~Co-op Input GDD 修订~~ → 已落实 | ~~Combat GDD（⑤）设计之前~~ → 已完成 |
 | 均衡测算工具是否实现（决定 F4/F6/F7/F8 能否进入自动化门禁） | `/create-architecture` → tools-programmer | 架构期 |
 | Playtest 三指标验证（MG 命中率 / Shotgun 贴脸频率 / Ricochet 分布） | 2P co-op playtest（已推迟的验证里程碑） | Vertical Slice 之前 |

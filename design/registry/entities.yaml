@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-07-29"
+last_updated: "2026-07-31"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -216,6 +216,7 @@ formulas:
     source: design/gdd/coop-input.md
     referenced_by:
       - design/gdd/coop-input.md
+      - design/gdd/tank-locomotion.md
     variables:
       - s_c
       - dz
@@ -231,6 +232,7 @@ formulas:
     source: design/gdd/coop-input.md
     referenced_by:
       - design/gdd/coop-input.md
+      - design/gdd/tank-locomotion.md
     variables:
       - s_c
       - dz
@@ -246,6 +248,7 @@ formulas:
     source: design/gdd/coop-input.md
     referenced_by:
       - design/gdd/coop-input.md
+      - design/gdd/tank-locomotion.md
     variables:
       - cursorScreen
       - aimOrigin
@@ -262,6 +265,7 @@ formulas:
     source: design/gdd/arena.md
     referenced_by:
       - design/gdd/arena.md
+      - design/gdd/tank-locomotion.md
     variables:
       - pos
       - H
@@ -389,17 +393,22 @@ formulas:
     source: design/gdd/weapons-arsenal.md
     referenced_by:
       - design/gdd/weapons-arsenal.md
+      - design/gdd/tank-locomotion.md
     variables:
       - recoil
       - RECOIL_SCALE
       - AimDirection
-    output_range: [0, 0.80]
+    output_range: [1.2, 4.8]
     expression: "recoil_offset = recoil * RECOIL_SCALE * (-AimDirection)"
     notes: "Per-shot recoil displacement. RECOIL_SCALE owned by Tank
-      Locomotion GDD; weapons supply only the scalar (0.20-0.80). Consumed
-      before Arena clamp each frame."
+      Locomotion GDD (=6, set 2026-07-31); weapons supply only the scalar
+      (0.20-0.80). Consumed by Tank Locomotion as a velocity impulse (F2):
+      velocity += recoil * RECOIL_SCALE * (-AimDirection), unit u/s. Output
+      magnitude = recoil * RECOIL_SCALE in [1.2, 4.8] for the 6-weapon arsenal.
+      Applied before Arena clamp each frame. (output_range was [0, 0.80]
+      pre-RECOIL_SCALE; corrected 2026-07-31.)"
     added: 2026-07-29
-    revised: ""
+    revised: "2026-07-31"
 
 # Example:
 #
@@ -513,6 +522,37 @@ constants:
     value: 0.20
     unit: ratio (band half-width around mg_baseline_dps)
     added: 2026-07-29
+    revised: ""
+  - name: recoil_scale
+    status: active
+    source: design/gdd/tank-locomotion.md
+    referenced_by:
+      - design/gdd/tank-locomotion.md
+      - design/gdd/weapons-arsenal.md
+    value: 6
+    unit: u/s per recoil-unit (velocity impulse per weapon recoil scalar)
+    added: 2026-07-31
+    revised: ""
+  - name: move_speed
+    status: active
+    source: design/gdd/tank-locomotion.md
+    referenced_by:
+      - design/gdd/tank-locomotion.md
+      - design/gdd/arena.md
+      - design/gdd/coop-input.md
+    value: 9
+    unit: world units/s
+    added: 2026-07-31
+    revised: ""
+  - name: player_collision_radius
+    status: active
+    source: design/gdd/tank-locomotion.md
+    referenced_by:
+      - design/gdd/tank-locomotion.md
+      - design/gdd/arena.md
+    value: 0.5
+    unit: world units
+    added: 2026-07-31
     revised: ""
 
 # Example:
